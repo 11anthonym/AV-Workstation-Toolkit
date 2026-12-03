@@ -46,11 +46,16 @@ public sealed class ActionWorkerOrchestratorTests
         var request = Request(action: ManagedRequestAction.Update);
         var pending = State("Vendor.One", PackageAction.Update, PackageStatus.UpdateAvailable) with
         {
-            InstalledVersion = "1.0", InstalledVersions = ["1.0"], AvailableVersion = "2.0"
+            InstalledVersion = "1.0",
+            InstalledVersions = ["1.0"],
+            AvailableVersion = "2.0"
         };
         var withoutUpdate = pending with
         {
-            Action = PackageAction.None, Status = PackageStatus.Current, UpgradeAvailable = false, AvailableVersion = ""
+            Action = PackageAction.None,
+            Status = PackageStatus.Current,
+            UpgradeAvailable = false,
+            AvailableVersion = ""
         };
         var executor = new FakeExecutor(PackageExecutionResult.Success);
         var result = await Worker(new SequencePlans(Plan([pending]), Plan([pending]), Plan([withoutUpdate])),

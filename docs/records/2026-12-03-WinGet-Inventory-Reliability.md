@@ -19,10 +19,39 @@ Export-only absence was rejected because export describes importability. Always 
 
 A normal refresh uses the existing export and upgrade processes plus at most one bulk installed-list process, skipped when the export accounts for all managed IDs. Shortened managed IDs alone can add up to two brief exact processes. Migration and worker plan reuse add no extra registry scan. WinGet correlation remains limited to the current user's view and the selected source. The desktop reports only reviewed catalog identifiers and bounded excerpts with noncatalog payloads omitted. Local WinGet pins can suppress available upgrades from the regular update report, and a negative update report means WinGet did not report an eligible upgrade.
 
+## Regression and validation evidence
+
+The incident fixture returned `Partial` on the original implementation. It passes with verified negative evidence and no association between Git and Logitech or Digital Microphone Manager. There are 24 added cases across 17 test methods. The tests cover exact identity and case, overlapping IDs and display names, duplicate warnings, auxiliary components, source failures and exit handling, malformed or shortened output, cancellation, independent install and update decisions, stale worker authorization, evidence after installer success, diagnostics, and migration reconciliation. Existing migration fixtures now supply explicit verified absences where they model a successful target scan, and the valid export fixture includes the upstream source metadata.
+
+The candidate was built from `94584300c8a35a4ba952130bf47cdd9536eaca24` in a standard-user Windows Server 2025 clean clone. The repository's legacy data-root QA requires a `.git` directory, so the linked-worktree run was replaced by a clean-clone run. An intermediate build also caught a local-name collision in the new provider. The candidate build passed 130 source checks and 527 deterministic compiled tests with zero failures or skips. The compiled solution emitted zero warnings. The worker, signed-catalog binary update, action-flow, open-application, WPF, and non-mutating live rehearsal boundaries passed. The live worker rehearsal authorized the exact `7zip.7zip` update against current evidence without running an installer.
+
+On WinGet 1.29.380, both live provider runs reported complete installed, upgrade, registry, and reboot checks. The run against the candidate source found 37 WinGet installed records, 19 update records, and 15 verified managed absences with zero uncertain managed IDs. The installed and upgrade stages took 2.25 seconds and 1.00 second during that run. An earlier run took 1.50 and 0.69 seconds. An isolated direct CLI timing attributed 0.58 seconds to the added bulk list. These observations are for this test host. The affected workstation's results and timing remain open.
+
+```powershell
+dotnet clean .\AVWorkstationToolkit.slnx -c Release --nologo -v quiet
+.\Build-AVWorkstationToolkit.cmd -BuildChannel ReleaseCandidate -PrereleaseLabel rc.1
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\Test-CompiledReadOnlyIntegration.ps1 -NoBuild
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\Test-CompiledAppReadOnlyIntegration.ps1
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\Test-ReleasePathPolicy.ps1
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\Test-EndpointTrust.ps1
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -STA -File .\tests\Test-Package.ps1 -PrereleaseLabel rc.1
+powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\Test-EndpointTrust.ps1 -ReleaseRoot .\artifacts\release\1.1.4-rc.1 -ScanWithDefender
+dotnet format .\AVWorkstationToolkit.slnx --verify-no-changes --no-restore
+dotnet format .\src\AVWorkstationToolkit.Launcher\AVWorkstationToolkit.Launcher.csproj --verify-no-changes --no-restore
+Import-Module PSScriptAnalyzer -RequiredVersion 1.24.0
+foreach ($folder in '.\scripts', '.\tests', '.\build') {
+    Invoke-ScriptAnalyzer -Path $folder -Recurse -Settings .\PSScriptAnalyzerSettings.psd1
+}
+```
+
+The release build runs `Run-Tests.ps1` and `Test-CompiledRuntime.ps1` with the repository's locked-restore and NuGet audit gates. The separate compiled app integration exercised all four providers. Release-path policy, endpoint trust, both format checks, and the CI PSScriptAnalyzer 1.24.0 rules passed. The candidate NuGet audit found zero vulnerable packages.
+
+Package QA passed 20 checks with zero failures or skips on the unsigned EXE, ZIP, and MSI built with .NET 10.0.12. The checks verified the release hashes, exact embedded worker, runtime repair, MSI extraction, and two launches of the packaged production WPF application with live providers. The smoke saved and reopened its migration checklist in a disposable data root and verified the user's application profile and installed copy were unchanged. Defender reported no detection in the candidate release directory. This evidence supports local candidate review. Interactive acceptance on the affected workstation and the authorized SignPath production release remain open. No existing GitHub issue matched this incident when reviewed.
+
 ## Read-only acceptance on the affected workstation
 
 1. Use the verified 1.1.4 portable candidate under the original standard-user sign-in and record AVWT, Windows, and WinGet versions. Open **Diagnostics** after the initial check. Save the redacted report and confirm whether the problem repeats after **Check again**.
 2. Check 7-Zip, Notepad++, Visual Studio Code, and PowerShell 7 against Windows Installed Apps and the corresponding read-only exact commands where expected. For example, use `winget list --id 7zip.7zip --exact --source winget --disable-interactivity --accept-source-agreements`. Also check `Git.Git` without inferring anything from Logitech or Digital Microphone Manager messages.
 3. Confirm that the update and missing filters agree with the row details. A reviewed but uncorrelated app stays unselectable, and other approved actionable items retain selection. Compare a reported candidate with `winget list --upgrade-available --source winget --disable-interactivity --accept-source-agreements`. Leave action buttons unexecuted.
-4. Open a copy of an existing inventory or template in the migration flow, or use the current checklist without changing its selections. Rescan and verify that confirmed present, installable, and unresolved target items remain correctly represented. Include a registry-only AV utility and distinct installed versions if available. Leave migration install and manual confirmation buttons unexecuted.
+4. If a saved migration checklist is active, use **Rescan this PC** and keep the existing selections. With no active checklist, use a copy of an inventory or template. Verify that confirmed present, installable, and unresolved items remain represented, including a registry-only AV utility or distinct installed versions where available. Leave migration install and manual confirmation buttons unexecuted.
 5. Record any discrepancy by exact catalog ID and classification. If an original or fresh WinGet export is available, retain it locally and review its installed paths and unrelated inventory before sharing any excerpt. Only sanitized evidence is needed.
