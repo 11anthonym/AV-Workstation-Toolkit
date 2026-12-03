@@ -3,9 +3,8 @@
 ## Current state
 
 AV Workstation Toolkit contains a fail-closed, repository-controlled GitHub
-Actions to SignPath release path. External configuration is not complete, the
-project has not been accepted by SignPath Foundation, and current artifacts are
-unsigned. No sponsorship, certificate issuance, or approval is implied.
+Actions to SignPath release path. The project has not been accepted by SignPath
+Foundation. SignPath onboarding is on hold, and current artifacts are unsigned.
 
 The repository contains no private signing key or certificate password. Its
 existing build can use an externally supplied organizational Authenticode
@@ -33,10 +32,10 @@ unsigned artifacts are published only under the
 [unsigned publication procedure](Packaging-and-Release.md#unsigned-publication),
 with release titles and notes that state they are unsigned, each with the
 owner's explicit approval. The owner approved the betas `1.1.1-beta.1` on
-2026-09-24 and `1.1.1-beta.2` on 2026-09-25, and the unsigned releases `1.1.2`,
-without a beta label, on 2026-09-25 and `1.1.3` on 2026-09-28. A version
-published unsigned is never reused for signed bytes, so the first signed release
-will be later than 1.1.3.
+2026-09-24 and `1.1.1-beta.2` on 2026-09-25, and the unsigned releases `1.1.2`
+on 2026-09-25, `1.1.3` on 2026-09-28, and `1.1.4` on 2026-12-03. The first
+signed release will use a version later than 1.1.4, because each public version
+identifies one immutable set of assets.
 Production mode must not be weakened or described as unsigned to create that
 path.
 

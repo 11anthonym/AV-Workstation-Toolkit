@@ -1,9 +1,9 @@
 # SignPath readiness
 
 AV Workstation Toolkit has a repository-controlled GitHub Actions to SignPath
-release path. It is **prepared but not operational** until the owner completes
-the external configuration below. No SignPath account, acceptance, certificate,
-signing request, or signed release is claimed.
+release path. It is **prepared but not operational**. SignPath onboarding is on
+hold after the Foundation declined the application. The instructions below
+remain available if work resumes.
 
 ## Project and current state
 
@@ -16,14 +16,14 @@ signing request, or signed release is claimed.
 - MSI pattern: `AV-Workstation-Toolkit-<version>-x64.msi`
 - ZIP pattern: `AV-Workstation-Toolkit-<version>-win-x64.zip`
 - Build command: `Build-AVWorkstationToolkit.cmd`
-- Current release artifacts: unsigned, including the `1.1.3` release, the `1.1.2` release, and the
+- Current release artifacts: unsigned, including the `1.1.4` release, `1.1.3`, `1.1.2`, and the
   `1.1.1-beta.1` and `1.1.1-beta.2` betas; no SignPath signing has occurred
 
 The Apache-2.0 license is committed. The two blockers previously recorded for
 the SignPath Foundation open-source route, a private repository and no prior
 public release, were cleared on 2026-09-24 when the repository became public
-and the unsigned `1.1.1-beta.1` pre-release was published. The project has not
-yet applied. Paid or customer-certificate SignPath service remains an
+and the unsigned `1.1.1-beta.1` pre-release was published. Paid or
+customer-certificate SignPath service remains an
 alternative. Foundation acceptance remains discretionary and separate from
 technical integration readiness.
 
@@ -36,7 +36,7 @@ The owner confirms the rows marked **owner**.
 |---|---|
 | OSI-approved license without commercial dual licensing | Apache-2.0 only ([LICENSE](../LICENSE)). |
 | No proprietary components other than system libraries | Open-source dependencies only, listed in [third-party notices](../THIRD-PARTY-NOTICES.md); Windows, WinGet, and Windows Installer are platform components. |
-| Actively maintained and already released | Public releases 1.1.1 Beta 1 (2026-09-24), 1.1.1 Beta 2, 1.1.2, and 1.1.3 (2026-09-28), all built from this repository. |
+| Actively maintained and already released | Public releases 1.1.1 Beta 1 (2026-09-24), 1.1.1 Beta 2, 1.1.2, 1.1.3 (2026-09-28), and 1.1.4 (2026-12-03), all built from this repository. |
 | Functionality described on the download page | The README and every release page describe what the app does. |
 | Own project, own binaries | One maintainer owns the repository; only binaries built from it are signed. The .NET runtime, third-party libraries, and the applications it installs are never signed by this project ([What is signed](Code-Signing-Policy.md#what-is-signed)). |
 | No hacking tools | AVWT has no scanning, discovery, port-probing, vulnerability-detection, exploitation, credential-attack, or security-bypass features. Its catalog lets a technician install two third-party network tools, Nmap and Advanced IP Scanner, which AVWT doesn't bundle, sign, or use ([Network tools in the catalog](Code-Signing-Policy.md#network-tools-in-the-catalog)). The terms restrict features the signed software includes, so this isn't a condition AVWT fails, but a reviewer may ask; the policy section is the answer. |
@@ -82,7 +82,7 @@ has no telemetry.
 ```
 
 **Reputation** is the field the Foundation weighs most, and the honest answer
-is short: public since 2026-09-24, four public releases built from this
+is short: public since 2026-09-24, five public releases built from this
 repository, and a maintained catalog of 283 commercial AV applications and
 their device relationships. State the current stars, forks, and release
 downloads from GitHub on the day of applying.
@@ -200,8 +200,8 @@ names, signing policies, or certificate identifiers from a tag author.
 
 ## First signed release
 
-1. `VERSION` names a version never published unsigned. 1.1.3 was published
-   unsigned, so the first signed release is 1.1.4 or later.
+1. `VERSION` names a version never published unsigned. The first signed release
+   will use a version later than the unsigned 1.1.4.
 2. Make the release commit on `main`: the release notes
    `docs\releases\X.Y.Z.md` (their **Before you install** no longer describes
    an unsigned build), the current-release statements moved to `X.Y.Z` without

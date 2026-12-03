@@ -46,7 +46,9 @@ foreach ($folder in '.\scripts', '.\tests', '.\build') {
 
 The release build runs `Run-Tests.ps1` and `Test-CompiledRuntime.ps1` with the repository's locked-restore and NuGet audit gates. The separate compiled app integration exercised all four providers. Release-path policy, endpoint trust, both format checks, and the CI PSScriptAnalyzer 1.24.0 rules passed. The candidate NuGet audit found zero vulnerable packages.
 
-Package QA passed 20 checks with zero failures or skips on the unsigned EXE, ZIP, and MSI built with .NET 10.0.12. The checks verified the release hashes, exact embedded worker, runtime repair, MSI extraction, and two launches of the packaged production WPF application with live providers. The smoke saved and reopened its migration checklist in a disposable data root and verified the user's application profile and installed copy were unchanged. Defender reported no detection in the candidate release directory. This evidence supports local candidate review. Interactive acceptance on the affected workstation and the authorized SignPath production release remain open. No existing GitHub issue matched this incident when reviewed.
+Package QA passed 20 checks with zero failures or skips on the unsigned EXE, ZIP, and MSI built with .NET 10.0.12. The checks verified the release hashes, exact embedded worker, runtime repair, MSI extraction, and two launches of the packaged production WPF application with live providers. The smoke saved and reopened its migration checklist in a disposable data root and verified the user's application profile and installed copy were unchanged. Defender reported no detection in the candidate release directory. No existing GitHub issue matched this incident when reviewed.
+
+The maintainer confirmed on 2026-12-03 that the candidate passed interactive review and the read-only refresh on the affected workstation, and explicitly approved publishing stable 1.1.4 unsigned. SignPath onboarding is on hold.
 
 ## Read-only acceptance on the affected workstation
 

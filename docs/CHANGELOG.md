@@ -1,22 +1,23 @@
 # Change Log
 
-## 2026-12-03 — WinGet installed inventory reliability (unreleased, for 1.1.4)
+## 2026-12-03 — WinGet installed inventory reliability (1.1.4)
 
 - Classify WinGet export messages by identity and verify omitted managed IDs before allowing installation. An unrelated application or auxiliary component warning no longer disables the managed plan.
 - Keep confirmed installed versions and eligible actions available when another app's installation check is incomplete. Show the affected IDs and verification outcomes in Diagnostics.
 - Apply the same evidence checks before and after worker actions and when reconciling workstation migration checklists.
+- Publish [1.1.4](releases/1.1.4.md) unsigned after the maintainer's approval and interactive acceptance on the affected workstation. SignPath onboarding is on hold.
 
-## 2026-09-30 — Update check with non-ASCII app names (unreleased, for 1.1.4)
+## 2026-09-30 — Update check with non-ASCII app names (1.1.4)
 
 - The update check no longer fails when an installed app with an update has a non-ASCII character in its name. With HWiNFO 8.50 installed, whose name is `HWiNFO® 64`, every check ended in **Couldn't check for updates** with "WinGet update output contains a malformed package row", and update availability was unknown for every app. WinGet writes UTF-8 to a redirected stream, but the app set no encoding for it, and a process without a console decodes with the Windows ANSI code page: `®` arrived as `Â®`, one character too many, which moved every later column of that row. The parser refused the row, as it should for a row that doesn't fit its table. The app and the worker now read WinGet's output and error streams as UTF-8, so the row parses and WinGet text in the activity log shows such names correctly. The parser is unchanged and still refuses a misaligned row.
 
-## 2026-09-29 — Version 1.1.4 (unreleased)
+## 2026-09-29 — Version 1.1.4
 
 - The source version is now 1.1.4: `VERSION`, the launcher, worker, and development-host assembly and file versions, the launcher manifest, the window title, and the repository script module. Builds extract to `runtime\1.1.4` and write to `artifacts\release\1.1.4`, and the 1.1.4 MSI upgrades an installed 1.1.3 build.
-- 1.1.3 was published unsigned, so 1.1.4 is the first version that can be released signed. Release candidates of this version are `1.1.4-rc.N`, starting at `rc.1`. 1.1.3 remains the current published release, and README, SECURITY.md, the endpoint-security baseline, the SignPath readiness record, and the bug-report form still name it.
+- Release candidates of this version use the `1.1.4-rc.N` format, starting at `rc.1`.
 - Catalog minimum application versions stay `1.1.1`, so earlier builds keep receiving signed catalog updates.
 
-## 2026-09-29 — Ready for SignPath signing (unreleased, for 1.1.4)
+## 2026-09-29 — SignPath workflow preparation (1.1.4)
 
 - The worker names its product **AV Workstation Toolkit**, like the launcher, with **AV Workstation Toolkit worker** as its file description and the project copyright. SignPath Foundation signs only binaries whose product name is the project's name; the worker said "AV Workstation Toolkit compiled worker". The app, after the worker's hash check, now requires both that product name and that file description before it starts the worker, so the development host, which keeps its own product name, is still refused; the build's identity check and the production-worker boundary test follow.
 - Both SignPath artifact configurations enforce the product version as well as the product name, file version, company, and original file name: the workflow passes `productVersion` (`X.Y.Z+<commit>`) with each request, so SignPath rejects a file from any other build. The MSI configuration finds its launcher as `**/AVWorkstationToolkit.exe`, exactly one match, instead of assuming how SignPath names the MSI's install directories.
