@@ -3,6 +3,8 @@ using AVWorkstationToolkit.Infrastructure.Windows.Reboot;
 using AVWorkstationToolkit.Infrastructure.Windows.Registry;
 using AVWorkstationToolkit.Infrastructure.Windows.WinGet;
 using AVWorkstationToolkit.Application.Inventory;
+using AVWorkstationToolkit.Domain.Catalog;
+using AVWorkstationToolkit.Infrastructure.Windows.Catalog;
 
 namespace AVWorkstationToolkit.IntegrationTests;
 
@@ -17,9 +19,18 @@ public static class ProviderLiveChecks
     {
         var resolver = new WindowsWinGetResolver();
         var resolution = await resolver.ResolveAsync().ConfigureAwait(false);
-        var runner = new WinGetReadOnlyProcessRunner(resolver, TimeSpan.FromSeconds(30));
-        var installed = await new WinGetInstalledPackageInventory(runner, []).ReadAsync().ConfigureAwait(false);
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root is not null && !File.Exists(Path.Combine(root.FullName, "VERSION"))) root = root.Parent;
+        if (root is null) throw new DirectoryNotFoundException("Repository root was not found for read-only provider checks.");
+        var managed = new RepositoryCatalogLoader().Load(root.FullName).Items.Where(item => item.Authority == CatalogAuthority.ManagedWinGet)
+            .Select(item => (item.Id, item.Name)).ToArray();
+        var runner = new WinGetReadOnlyProcessRunner(resolver, TimeSpan.FromSeconds(30), managed.Select(item => item.Id));
+        var inventoryTimer = System.Diagnostics.Stopwatch.StartNew();
+        var installed = await new WinGetInstalledPackageInventory(runner, managed).ReadAsync().ConfigureAwait(false);
+        var installedMilliseconds = inventoryTimer.ElapsedMilliseconds;
+        inventoryTimer.Restart();
         var updates = await new WinGetAvailableUpdateInventory(runner).ReadAsync().ConfigureAwait(false);
+        var updateMilliseconds = inventoryTimer.ElapsedMilliseconds;
         var registry = await new WindowsUninstallRegistryInventory().ReadAsync().ConfigureAwait(false);
         var reboot = await new WindowsRebootStateProvider().ReadAsync().ConfigureAwait(false);
         // Which installed managed apps the open-app check can locate programs for, read-only. Nothing is closed.
@@ -44,6 +55,13 @@ public static class ProviderLiveChecks
             InstalledInventory = installed.Quality.ToString(),
             InstalledFailure = installed.Failure.ToString(),
             InstalledCount = installed.Packages.Count,
+            InstalledDetail = installed.Detail,
+            InstalledMilliseconds = installedMilliseconds,
+            UpdateMilliseconds = updateMilliseconds,
+            VerifiedAbsent = installed.VerifiedAbsentIds?.Count ?? 0,
+            Uncertain = installed.PackageIssues?.Count ?? 0,
+            InstalledIssues = (installed.PackageIssues ?? new Dictionary<string, InstalledPackageIssue>())
+                .Select(item => new { Id = item.Key, Classification = item.Value.Kind.ToString() }),
             UpdateInventory = updates.Quality.ToString(),
             UpdateFailure = updates.Failure.ToString(),
             UpdateCount = updates.Updates.Count,

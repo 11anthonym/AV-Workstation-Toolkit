@@ -62,7 +62,7 @@ public sealed class ReadOnlyDiagnosticsService(
             : issues.Count > 0 ? DiagnosticEvidenceState.Warning : DiagnosticEvidenceState.Available;
         var provisional = new DiagnosticsSnapshot(1, SanitizeContext(context), runtime, inventoryState, updateState, externalState,
             rebootState, sources, plan.Reboot.Pending, plan.Reboot.Reasons, counts, issues, overall, string.Empty);
-        return provisional with { Text = Format(provisional) };
+        return provisional with { Text = Format(provisional, plan) };
     }
 
     public static DiagnosticEvidenceState Map(ProviderQuality quality) => quality switch
@@ -81,6 +81,9 @@ public sealed class ReadOnlyDiagnosticsService(
     {
         var issues = new List<DiagnosticIssue>();
         AddProviderIssue(plan.Providers.WinGetInventoryQuality, "WinGet inventory", plan.Providers.WinGetInventoryDetail);
+        if (plan.Providers.WinGetInventoryQuality == ProviderQuality.Complete &&
+            plan.Packages.Any(item => item.ReasonCode == "WingetInstalledStateUncertain"))
+            AddProviderIssue(ProviderQuality.Partial, "WinGet inventory", "Some managed apps have conflicting installed evidence.");
         AddProviderIssue(plan.Providers.WinGetUpdateQuality, "WinGet updates", plan.Providers.WinGetUpdateDetail);
         AddProviderIssue(plan.Providers.ExternalInventoryQuality, "External inventory", plan.Providers.ExternalInventoryDetail);
         AddProviderIssue(plan.Providers.RebootQuality, "Reboot detection", plan.Providers.RebootDetail);
@@ -114,7 +117,7 @@ public sealed class ReadOnlyDiagnosticsService(
         DiagnosticsRedactor.SanitizePath(value.DataRoot),
         DiagnosticsRedactor.SanitizePath(value.LogsPath));
 
-    private static string Format(DiagnosticsSnapshot value)
+    private static string Format(DiagnosticsSnapshot value, WorkstationPlan plan)
     {
         var text = new StringBuilder();
         text.AppendLine("AV Workstation Toolkit diagnostics");
@@ -137,6 +140,24 @@ public sealed class ReadOnlyDiagnosticsService(
         text.AppendLine($"Version: {value.Runtime.WinGetVersion.Value}");
         text.AppendLine($"Installed inventory: {value.WinGetInventoryState}");
         text.AppendLine($"Update inventory: {value.WinGetUpdateState}");
+        var managed = plan.Packages.Where(item => item.Package.Authority == CatalogAuthority.ManagedWinGet).ToArray();
+        var uncertain = managed.Where(item => item.Status is PackageStatus.Error or PackageStatus.InventoryIncomplete or
+            PackageStatus.InventoryUnavailable or PackageStatus.CheckUnavailable).ToArray();
+        text.AppendLine($"Managed apps detected: {managed.Count(item => item.Installed)}; incomplete checks: {uncertain.Length}; selectable actions: {managed.Count(item => item.CanSelect)}");
+        var installed = plan.Evidence?.WinGetInventory;
+        if (installed is not null)
+        {
+            text.AppendLine(installed.Detail);
+            if (installed.DiagnosticOutput.Length > 0)
+                text.AppendLine(installed.DiagnosticOutput[..Math.Min(installed.DiagnosticOutput.Length, 8192)]);
+        }
+        foreach (var item in uncertain.Take(80))
+        {
+            var classification = installed?.PackageIssues?.TryGetValue(item.Package.Id, out var issue) == true
+                ? issue.Kind.ToString() : item.ReasonCode;
+            text.AppendLine($"- {item.Package.Id} [{classification}] {item.StatusDetail}");
+        }
+        if (uncertain.Length > 80) text.AppendLine($"{uncertain.Length - 80} more incomplete checks are listed in the app.");
         text.AppendLine();
         text.AppendLine("[Privilege and reboot]");
         text.AppendLine($"Pending reboot: {value.RebootPending}");

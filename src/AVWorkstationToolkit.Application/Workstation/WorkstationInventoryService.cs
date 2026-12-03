@@ -76,7 +76,9 @@ public sealed class WorkstationInventoryService
             ApplicationNames.Clean(record.ParentKeyName),
             ApplicationNames.Clean(record.ReleaseType),
             record.MsiUpgradeCode));
-        var packages = winGetResult.Packages.Select(package => new WinGetPackageEvidence(package.Id, ApplicationNames.Clean(package.InstalledVersion)));
+        var packages = (winGetResult.HasUsableRecords ? winGetResult.Packages : [])
+            .Where(package => winGetResult.PackageIssues?.ContainsKey(package.Id) != true)
+            .Select(package => new WinGetPackageEvidence(package.Id, ApplicationNames.Clean(package.InstalledVersion)));
         var registryQuality = Quality(registryResult.Quality);
         var winGetQuality = Quality(winGetResult.Quality);
         var detail = (registryQuality, winGetQuality) switch

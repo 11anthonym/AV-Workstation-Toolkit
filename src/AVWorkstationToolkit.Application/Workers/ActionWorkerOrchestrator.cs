@@ -4,6 +4,7 @@ using AVWorkstationToolkit.Application.Inventory;
 using AVWorkstationToolkit.Application.Planning;
 using AVWorkstationToolkit.Domain.Catalog;
 using AVWorkstationToolkit.Domain.Planning;
+using AVWorkstationToolkit.Domain.Versions;
 
 namespace AVWorkstationToolkit.Application.Workers;
 
@@ -329,7 +330,7 @@ public sealed class ActionWorkerOrchestrator
             try
             {
                 var verificationPlan = await planProvider.ReadFreshPlanAsync(cancellationToken).ConfigureAwait(false);
-                verified = VerifyPostActionState(request.Action, package.Package.Id, verificationPlan);
+                verified = VerifyPostActionState(request.Action, package, verificationPlan);
             }
             catch (Exception exception) when (exception is InvalidOperationException or IOException)
             {
@@ -383,7 +384,7 @@ public sealed class ActionWorkerOrchestrator
         try
         {
             var freshPlan = await planProvider.ReadFreshPlanAsync(cancellationToken).ConfigureAwait(false);
-            if (VerifyPostActionState(request.Action, planned.Package.Id, freshPlan))
+            if (VerifyPostActionState(request.Action, planned, freshPlan))
             {
                 await ProgressAsync(request, ActionProgressLevel.Success, "AlreadyCurrent", planned.Package.Id,
                     $"{planned.Package.Name} is already {(request.Action == ManagedRequestAction.Install ? "installed" : "up to date")}; nothing needed changing.",
@@ -544,23 +545,31 @@ public sealed class ActionWorkerOrchestrator
     private static IReadOnlyList<string> ReviewedArgumentEvidence(PackageState package, ManagedRequestAction action) =>
         ManagedWinGetArgumentPolicy.Create(new PackageExecutionRequest(package.Package.Id, package.Package.Name, action, package.Package.Risk, package.Package.InstallerMode));
 
-    private static bool VerifyPostActionState(ManagedRequestAction action, string packageId, WorkstationPlan plan)
+    private static bool VerifyPostActionState(ManagedRequestAction action, PackageState requested, WorkstationPlan plan)
     {
-        var matches = plan.Packages.Where(item => item.Package.Id.Equals(packageId, StringComparison.OrdinalIgnoreCase)).ToArray();
+        var matches = plan.Packages.Where(item => item.Package.Id.Equals(requested.Package.Id, StringComparison.OrdinalIgnoreCase)).ToArray();
         if (matches.Length != 1 || matches[0].Package.Authority != CatalogAuthority.ManagedWinGet ||
             matches[0].Package.Provider != ProviderKind.WinGet ||
-            plan.Providers.WinGetInventoryQuality != ProviderQuality.Complete)
+            plan.Providers.WinGetInventoryQuality is ProviderQuality.Malformed or ProviderQuality.Unavailable)
             return false;
 
         var package = matches[0];
         return action switch
         {
-            ManagedRequestAction.Install => package.Installed,
-            ManagedRequestAction.Update => package.Installed &&
-                plan.Providers.WinGetUpdateQuality == ProviderQuality.Complete && !package.UpgradeAvailable,
+            ManagedRequestAction.Install => package.Installed &&
+                package.Status is PackageStatus.Current or PackageStatus.UpdateAvailable or PackageStatus.Held or PackageStatus.CheckUnavailable,
+            ManagedRequestAction.Update => package.Installed && package.Status == PackageStatus.Current &&
+                plan.Providers.WinGetUpdateQuality == ProviderQuality.Complete && !package.UpgradeAvailable &&
+                (requested.AvailableVersion.Length == 0 ||
+                 package.InstalledVersions.Any(version => MatchesUpgradeTarget(version, requested.AvailableVersion))),
             _ => false
         };
     }
+
+    private static bool MatchesUpgradeTarget(string installed, string target) =>
+        installed.Equals(target, StringComparison.OrdinalIgnoreCase) ||
+        (VersionValue.TryParse(installed, out var installedVersion) && VersionValue.TryParse(target, out var requiredVersion) &&
+         installedVersion.CompareTo(requiredVersion) >= 0);
 
     private static string ActionVerb(ManagedRequestAction action) => action == ManagedRequestAction.Install ? "install" : "update";
     private static string ActionInProgress(ManagedRequestAction action) => action == ManagedRequestAction.Install ? "Installing" : "Updating";

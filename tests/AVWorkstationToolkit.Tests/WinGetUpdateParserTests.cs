@@ -181,7 +181,7 @@ public sealed class WinGetUpdateParserTests
     private sealed class FixedRunner(string output) : IWinGetReadOnlyProcessRunner
     {
         public WinGetReadOnlyOperation Operation { get; private set; }
-        public Task<WinGetProcessResult> RunAsync(WinGetReadOnlyOperation operation, CancellationToken cancellationToken = default)
+        public Task<WinGetProcessResult> RunAsync(WinGetReadOnlyOperation operation, CancellationToken cancellationToken = default, string? exactPackageId = null)
         {
             Operation = operation;
             return Task.FromResult(new WinGetProcessResult(0, output, string.Empty, string.Empty, false, false, false, ProviderFailureKind.None));

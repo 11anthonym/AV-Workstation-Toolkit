@@ -36,9 +36,12 @@ powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -File .\tests\Test-Compi
 ```
 
 This live check resolves only trusted Desktop App Installer WinGet, runs fixed
-read-only export/list vectors, reads HKLM64/HKLM32/HKCU uninstall sources, and
+read-only export/list vectors with the repository managed catalog, reads HKLM64/HKLM32/HKCU uninstall sources, and
 checks the supported Windows Update/CBS reboot signals. It does not install,
 update, uninstall, enable, disable, or otherwise modify workstation software.
+The report shows verified absences, uncertain targets, and the elapsed installed and upgrade stages.
+Fixture coverage includes the AV workstation warning collision, package-specific uncertainty,
+source and output failures, bounded exact lookups, worker revalidation, and partial migration scans.
 
 The suite is deliberately non-installing. It uses fixture WinGet output and external-provider fixtures to test package-state parsing; Q-SYS, Biamp, and Crestron version/catalog awareness; bounded vendor-page parsing and fallback; HTTPS host/version constraints; SFTP DTD/traversal/product controls; host trust replacement; signed download-cache tampering; offline payload hash enforcement; selection policy; holds; redistribution gating; risk acknowledgement; reboot rejection; exact WinGet arguments; parser compatibility; launcher configuration; trusted WinGet resolution; standard-user guards; credential redaction; embedded-secret patterns; and strict request containment and schema for the command-line workflow's PowerShell action worker. The compiled MSTest suite and the worker boundary harnesses cover the same request authorization, risk, reboot, argument, and schema rules for the compiled worker.
 

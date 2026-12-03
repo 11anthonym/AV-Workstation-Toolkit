@@ -2,6 +2,7 @@ using AVWorkstationToolkit.Application.Inventory;
 using AVWorkstationToolkit.Application.Providers;
 using AVWorkstationToolkit.Domain.Catalog;
 using AVWorkstationToolkit.Domain.Planning;
+using AVWorkstationToolkit.Domain.Workstation;
 
 namespace AVWorkstationToolkit.Application.Planning;
 
@@ -158,33 +159,21 @@ public sealed class WorkstationPlanningCoordinator : IWorkstationPlanningCoordin
         RegistryInventoryResult external,
         ExternalReleaseInventoryResult releases)
     {
-        var installedById = installed.Packages.ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
+        var installedById = (installed.HasUsableRecords ? installed.Packages : [])
+            .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
         var updatesById = updates.Updates.ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
         var externalById = externalMatcher.Match(catalog.Items, external)
             .ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
         var releasesById = releases.Releases.ToDictionary(item => item.Id, StringComparer.OrdinalIgnoreCase);
-        var managedSourceAvailable = installed.Quality == ProviderQuality.Complete;
-
         return catalog.Items.Select(package =>
         {
             PackageEvidence evidence;
             if (package.Provider == ProviderKind.WinGet)
             {
-                var isInstalled = installedById.TryGetValue(package.Id, out var installedRecord);
+                installedById.TryGetValue(package.Id, out var installedRecord);
                 updatesById.TryGetValue(package.Id, out var updateRecord);
-                var hasUpdate = updates.Quality == ProviderQuality.Complete && updateRecord is not null;
-                evidence = new PackageEvidence(
-                    managedSourceAvailable,
-                    true,
-                    managedSourceAvailable,
-                    managedSourceAvailable ? InventoryQuality.Complete : InventoryQuality.Unavailable,
-                    isInstalled,
-                    installedRecord?.InstalledVersion ?? string.Empty,
-                    isInstalled && installedRecord is not null ? [installedRecord.InstalledVersion] : [],
-                    hasUpdate,
-                    hasUpdate ? updateRecord?.AvailableVersion ?? string.Empty : string.Empty,
-                    installed.Detail,
-                    updates.Detail);
+                return BuildManagedState(package, installed, updates.Quality, installedRecord,
+                    updates.Quality == ProviderQuality.Complete ? updateRecord : null, external.Records);
             }
             else
             {
@@ -206,28 +195,60 @@ public sealed class WorkstationPlanningCoordinator : IWorkstationPlanningCoordin
                         : "No validated catalog release version is available."));
             }
 
-            var state = planningService.Evaluate(package, evidence);
-            if (package.Provider == ProviderKind.WinGet && state.Installed &&
-                updates.Quality != ProviderQuality.Complete && state.Status == PackageStatus.Current)
-            {
-                var detail = string.IsNullOrWhiteSpace(updates.Detail)
-                    ? "Installed version detected, but update availability could not be verified."
-                    : $"Installed version detected, but update availability could not be verified. {updates.Detail}";
-                return state with
-                {
-                    UpgradeAvailable = false,
-                    Status = PackageStatus.CheckUnavailable,
-                    StatusDetail = detail,
-                    ReasonCode = "WingetUpdateCheckUnavailable",
-                    Action = PackageAction.None,
-                    InventoryQuality = updates.Quality == ProviderQuality.Partial
-                        ? InventoryQuality.Partial
-                        : InventoryQuality.Unavailable
-                };
-            }
-
-            return state;
+            return planningService.Evaluate(package, evidence);
         }).ToArray();
+    }
+
+    private PackageState BuildManagedState(
+        PackageDefinition package,
+        InstalledPackageInventoryResult inventory,
+        ProviderQuality updateQuality,
+        InstalledPackageRecord? installed,
+        AvailableUpdateRecord? update,
+        IReadOnlyList<RegistryUninstallRecord> registrations)
+    {
+        InstalledPackageIssue? issue = null;
+        inventory.PackageIssues?.TryGetValue(package.Id, out issue);
+        if (installed is null && update is not null && inventory.HasUsableRecords)
+            issue = new(InstalledPackageIssueKind.ConflictingEvidence,
+                "WinGet reported an update for this ID without confirming its installed identity. Check again.");
+        if (installed is null && inventory.VerifiedAbsentIds?.Contains(package.Id) == true &&
+            ManagedApplicationDetectors.Patterns.TryGetValue(package.Id, out var pattern) &&
+            registrations.Any(record => !record.SystemComponent && CatalogRegistryDetection.MatchesDisplayName(pattern, record.DisplayName)))
+            issue = new(InstalledPackageIssueKind.ConflictingEvidence,
+                "A reviewed Windows registration matches this app, but WinGet could not correlate it to this ID.");
+        var confirmed = inventory.HasUsableRecords && issue is null &&
+            (installed is not null || inventory.VerifiedAbsentIds?.Contains(package.Id) == true);
+        var quality = confirmed ? InventoryQuality.Complete :
+            inventory.HasUsableRecords ? InventoryQuality.Partial : InventoryQuality.Unavailable;
+        var version = confirmed ? installed?.InstalledVersion ?? string.Empty : string.Empty;
+        var versions = confirmed && installed is not null ? installed.Versions ?? [version] : [];
+        var detail = issue?.Detail ?? (inventory.HasUsableRecords
+            ? "WinGet did not verify whether this package is installed." : inventory.Detail);
+        var knownVersions = versions.Where(WinGetInstalledVersion.IsKnown).ToArray();
+        var updateCheck = (Reason: "", Detail: "");
+        if (confirmed && installed is not null)
+        {
+            if (knownVersions.Length != versions.Count)
+                updateCheck = ("WingetInstalledVersionUnknown", "WinGet confirmed the installation. A usable installed version is unavailable, so updates cannot be checked.");
+            else if (updateQuality != ProviderQuality.Complete)
+                updateCheck = ("WingetUpdateCheckUnavailable", "Installed version detected, but update availability could not be verified.");
+            else if (update is not null && (!knownVersions.Contains(update.InstalledVersion, StringComparer.OrdinalIgnoreCase) ||
+                     !WinGetInstalledVersion.IsKnown(update.AvailableVersion)))
+                updateCheck = ("WingetUpdateEvidenceConflict", "WinGet reported an update that does not agree with the installed version evidence. Check again.");
+        }
+        var hasUpdate = confirmed && installed is not null && update is not null && updateCheck.Reason.Length == 0;
+        var state = planningService.Evaluate(package, new PackageEvidence(
+            inventory.HasUsableRecords, true, confirmed, quality, confirmed && installed is not null,
+            version, knownVersions, hasUpdate, hasUpdate ? update!.AvailableVersion : string.Empty, detail, ""));
+        if (updateCheck.Reason.Length == 0) return state;
+        return state with
+        {
+            Status = PackageStatus.CheckUnavailable,
+            StatusDetail = updateCheck.Detail,
+            ReasonCode = updateCheck.Reason,
+            InventoryQuality = updateQuality == ProviderQuality.Partial ? InventoryQuality.Partial : InventoryQuality.Unavailable
+        };
     }
 
     private static IReadOnlyList<string> BuildWarnings(

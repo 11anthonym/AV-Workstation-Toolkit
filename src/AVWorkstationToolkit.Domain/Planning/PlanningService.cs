@@ -28,8 +28,14 @@ public sealed class PlanningService
         if (!evidence.SourceAvailable)
         {
             status = PackageStatus.Error;
-            detail = "winget inventory unavailable";
+            detail = string.IsNullOrWhiteSpace(evidence.InventoryDetail) ? "WinGet inventory unavailable" : evidence.InventoryDetail;
             reason = "WingetInventoryUnavailable";
+        }
+        else if (!evidence.InventoryReliable)
+        {
+            status = PackageStatus.InventoryIncomplete;
+            detail = evidence.InventoryDetail;
+            reason = "WingetInstalledStateUncertain";
         }
         else if (!evidence.Installed)
         {
@@ -65,7 +71,7 @@ public sealed class PlanningService
             }
         }
 
-        return State(package, evidence, status, detail, reason, action, evidence.SourceAvailable ? InventoryQuality.Complete : InventoryQuality.Unavailable);
+        return State(package, evidence, status, detail, reason, action, evidence.InventoryQuality);
     }
 
     private static PackageState EvaluateExternal(PackageDefinition package, PackageEvidence evidence)

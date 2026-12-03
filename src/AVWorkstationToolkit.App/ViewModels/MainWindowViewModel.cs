@@ -1297,6 +1297,9 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
     {
         var checks = new List<(string Name, ProviderQuality Quality, string Detail)>();
         AddCheck("WinGet installed inventory", value.Providers.WinGetInventoryQuality, value.Providers.WinGetInventoryDetail);
+        if (value.Providers.WinGetInventoryQuality == ProviderQuality.Complete &&
+            value.Packages.Any(item => item.ReasonCode == "WingetInstalledStateUncertain"))
+            AddCheck("WinGet installed inventory", ProviderQuality.Partial, "Some managed apps have conflicting installed evidence.");
         AddCheck("WinGet update check", value.Providers.WinGetUpdateQuality, value.Providers.WinGetUpdateDetail);
         AddCheck("External application inventory", value.Providers.ExternalInventoryQuality, value.Providers.ExternalInventoryDetail);
         AddCheck("Restart detection", value.Providers.RebootQuality, value.Providers.RebootDetail);
@@ -1310,6 +1313,7 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
             : checks[0].Name switch
             {
                 "WinGet update check" => "Couldn't check for updates",
+                "WinGet installed inventory" when checks[0].Quality == ProviderQuality.Partial => "Some managed apps need an installed check",
                 "WinGet installed inventory" => "Couldn't check installed apps",
                 "External application inventory" => "Some installed apps couldn't be checked",
                 "Restart detection" => "Couldn't check restart status",
@@ -1324,6 +1328,8 @@ public sealed class MainWindowViewModel : ObservableObject, IDisposable
                     "WinGet update check" => value.Providers.WinGetInventoryQuality == ProviderQuality.Complete
                         ? "Installed versions are still shown, but update availability is unknown. Try checking again."
                         : "Update availability is unknown. Installation information may also be incomplete. Try checking again.",
+                    "WinGet installed inventory" when checks[0].Quality == ProviderQuality.Partial =>
+                        "Install and update actions stay available for confirmed apps that meet policy. Review the incomplete checks in Diagnostics.",
                     "WinGet installed inventory" => "AVWT couldn't confirm which managed apps are installed. Install and update actions stay unavailable for uncertain items.",
                     "External application inventory" => "AVWT couldn't read one or more Windows app lists. Affected app statuses remain incomplete.",
                     "Restart detection" => "AVWT couldn't determine whether Windows is waiting for a restart. System-level changes remain restricted.",

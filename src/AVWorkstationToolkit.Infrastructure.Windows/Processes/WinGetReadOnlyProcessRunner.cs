@@ -11,33 +11,42 @@ public sealed class WinGetReadOnlyProcessRunner : IWinGetReadOnlyProcessRunner
     private const int ExportByteLimit = 16 * 1024 * 1024;
     private readonly IWinGetResolver resolver;
     private readonly TimeSpan timeout;
+    private readonly HashSet<string> managedIds;
 
-    public WinGetReadOnlyProcessRunner(IWinGetResolver resolver, TimeSpan? timeout = null)
+    public WinGetReadOnlyProcessRunner(IWinGetResolver resolver, TimeSpan? timeout = null, IEnumerable<string>? managedIds = null)
     {
         this.resolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
         this.timeout = timeout ?? TimeSpan.FromSeconds(90);
+        this.managedIds = new(managedIds ?? [], StringComparer.Ordinal);
         if (this.timeout <= TimeSpan.Zero || this.timeout > TimeSpan.FromMinutes(5))
             throw new ArgumentOutOfRangeException(nameof(timeout), "Read-only WinGet timeout must be between zero and five minutes.");
     }
 
-    public async Task<WinGetProcessResult> RunAsync(WinGetReadOnlyOperation operation, CancellationToken cancellationToken = default)
+    public async Task<WinGetProcessResult> RunAsync(WinGetReadOnlyOperation operation, CancellationToken cancellationToken = default, string? exactPackageId = null)
     {
+        if (operation == WinGetReadOnlyOperation.VerifyInstalledPackage && (exactPackageId is null || !managedIds.Contains(exactPackageId)))
+            throw new ArgumentException("Exact inventory checks require an ID from the managed catalog.", nameof(exactPackageId));
         var resolved = await resolver.ResolveAsync(cancellationToken).ConfigureAwait(false);
-        if (!resolved.Trusted || !WindowsWinGetResolver.IsExpectedExecutablePath(resolved.ExecutablePath))
+        if (!resolved.Trusted)
+            return Failure(127, resolved.Detail, resolved.Failure);
+        if (!WindowsWinGetResolver.IsExpectedExecutablePath(resolved.ExecutablePath))
             return Failure(127, resolved.Detail, ProviderFailureKind.TrustFailure);
 
+        cancellationToken.ThrowIfCancellationRequested();
         var exportPath = operation == WinGetReadOnlyOperation.InstalledInventory
             ? Path.Combine(Path.GetTempPath(), $"AVWorkstationToolkit-winget-export-{Guid.NewGuid():N}.json")
             : string.Empty;
         try
         {
-            var startInfo = CreateStartInfo(resolved.ExecutablePath, operation, exportPath);
+            var startInfo = CreateStartInfo(resolved.ExecutablePath, operation, exportPath, exactPackageId);
             using var process = new Process { StartInfo = startInfo, EnableRaisingEvents = true };
             if (!process.Start()) return Failure(1, "Trusted WinGet process could not be started.", ProviderFailureKind.ExecutionFailed);
             var stdout = ReadBoundedAsync(process.StandardOutput, OutputCharacterLimit);
             var stderr = ReadBoundedAsync(process.StandardError, OutputCharacterLimit);
             var processExit = process.WaitForExitAsync();
-            using var timeoutSource = new CancellationTokenSource(timeout);
+            var operationTimeout = operation == WinGetReadOnlyOperation.VerifyInstalledPackage && timeout > TimeSpan.FromSeconds(12)
+                ? TimeSpan.FromSeconds(12) : timeout;
+            using var timeoutSource = new CancellationTokenSource(operationTimeout);
             using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, timeoutSource.Token);
             var stopSignal = Task.Delay(Timeout.InfiniteTimeSpan, linked.Token);
             try
@@ -78,7 +87,7 @@ public sealed class WinGetReadOnlyProcessRunner : IWinGetReadOnlyProcessRunner
         }
     }
 
-    internal static ProcessStartInfo CreateStartInfo(string executable, WinGetReadOnlyOperation operation, string exportPath)
+    internal static ProcessStartInfo CreateStartInfo(string executable, WinGetReadOnlyOperation operation, string exportPath, string? exactPackageId = null)
     {
         var startInfo = new ProcessStartInfo
         {
@@ -94,7 +103,7 @@ public sealed class WinGetReadOnlyProcessRunner : IWinGetReadOnlyProcessRunner
             StandardOutputEncoding = Encoding.UTF8,
             StandardErrorEncoding = Encoding.UTF8
         };
-        var arguments = WinGetReadOnlyInvocationPolicy.GetArguments(operation, exportPath);
+        var arguments = WinGetReadOnlyInvocationPolicy.GetArguments(operation, exportPath, exactPackageId);
         foreach (var argument in arguments) startInfo.ArgumentList.Add(argument);
         return startInfo;
     }
@@ -131,13 +140,19 @@ public sealed class WinGetReadOnlyProcessRunner : IWinGetReadOnlyProcessRunner
 
 public static class WinGetReadOnlyInvocationPolicy
 {
-    public static IReadOnlyList<string> GetArguments(WinGetReadOnlyOperation operation, string exportPath = "")
+    public static IReadOnlyList<string> GetArguments(WinGetReadOnlyOperation operation, string exportPath = "", string? exactPackageId = null)
     {
+        if (exactPackageId is not null && operation != WinGetReadOnlyOperation.VerifyInstalledPackage)
+            throw new ArgumentException("Only an exact installed check accepts a package ID.", nameof(exactPackageId));
         return operation switch
         {
             WinGetReadOnlyOperation.Version => ["--version"],
             WinGetReadOnlyOperation.InstalledInventory => InstalledArguments(exportPath),
             WinGetReadOnlyOperation.AvailableUpdates => ["list", "--upgrade-available", "--source", "winget", "--disable-interactivity", "--accept-source-agreements"],
+            WinGetReadOnlyOperation.VerifyInstalledInventory => ["list", "--source", "winget", "--disable-interactivity", "--accept-source-agreements"],
+            WinGetReadOnlyOperation.VerifyInstalledPackage when WinGetInventoryParsers.IsPackageId(exactPackageId) =>
+                ["list", "--id", exactPackageId!, "--exact", "--source", "winget", "--disable-interactivity", "--accept-source-agreements"],
+            WinGetReadOnlyOperation.VerifyInstalledPackage => throw new ArgumentException("Invalid exact package ID.", nameof(exactPackageId)),
             _ => throw new ArgumentOutOfRangeException(nameof(operation))
         };
     }

@@ -337,7 +337,9 @@ internal static class MigrationFixtures
              new(RegistryInventorySource.Hkcu, quality == ProviderQuality.Complete, 0, quality == ProviderQuality.Complete ? "ok" : "failed")], "fixture");
 
     public static InstalledPackageInventoryResult WinGetResult(params (string Id, string Version)[] packages) =>
-        new(ProviderQuality.Complete, ProviderFailureKind.None, packages.Select(item => new InstalledPackageRecord(item.Id, item.Version)).ToArray(), "ok", string.Empty);
+        new(ProviderQuality.Complete, ProviderFailureKind.None, packages.Select(item => new InstalledPackageRecord(item.Id, item.Version)).ToArray(), "ok", string.Empty,
+            Catalog.Items.Where(item => item.Authority == CatalogAuthority.ManagedWinGet).Select(item => item.Id)
+                .Except(packages.Select(package => package.Id), StringComparer.OrdinalIgnoreCase).ToHashSet(StringComparer.OrdinalIgnoreCase));
 
     public static Task<WorkstationPlan> PlanAsync(RegistryInventoryResult registry, InstalledPackageInventoryResult winGet, bool rebootPending = false) =>
         new WorkstationPlanningCoordinator(

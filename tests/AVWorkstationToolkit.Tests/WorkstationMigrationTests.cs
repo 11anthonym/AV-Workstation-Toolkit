@@ -234,6 +234,24 @@ public sealed class WorkstationMigrationTests
     }
 
     [TestMethod]
+    public async Task PartialWinGetScanKeepsConfirmedAndUncertainItemsInTheChecklist()
+    {
+        var specs = new[] { Spec("7-Zip", catalogId: "7zip.7zip"), Spec("Git", catalogId: "Git.Git"),
+            Spec("Wireshark", catalogId: "WiresharkFoundation.Wireshark") };
+        var desired = specs.Select((spec, index) => new DesiredApplication($"item-{index}", spec,
+            MigrationFixtures.Identities.Resolve(spec.CatalogId, "", spec.DisplayName), true)).ToArray();
+        var partial = new InstalledPackageInventoryResult(ProviderQuality.Partial, ProviderFailureKind.PartialInventory,
+            [new("7zip.7zip", "26.03")], "partial", "", new HashSet<string> { "WiresharkFoundation.Wireshark" },
+            new Dictionary<string, InstalledPackageIssue> { ["Git.Git"] = new(InstalledPackageIssueKind.AmbiguousIdentity, "Name is ambiguous.") });
+        var target = await Target([], partial);
+
+        var items = new ApplicationReconciliationService().Reconcile(desired, target.Reconciliation);
+        CollectionAssert.AreEqual(new[] { ChecklistStatus.Installed, ChecklistStatus.CheckUnavailable, ChecklistStatus.ReadyToInstall },
+            specs.Select(spec => items.Single(item => item.Desired.Spec.CatalogId == spec.CatalogId).Status).ToArray());
+        Assert.IsTrue(items.Single(item => item.Desired.Spec.CatalogId == "WiresharkFoundation.Wireshark").CanInstallAutomatically);
+    }
+
+    [TestMethod]
     public async Task InstallerIdentitiesMatchConservativelyAndOnlyUndetectableAppsAcceptConfirmation()
     {
         var service = new ApplicationReconciliationService();

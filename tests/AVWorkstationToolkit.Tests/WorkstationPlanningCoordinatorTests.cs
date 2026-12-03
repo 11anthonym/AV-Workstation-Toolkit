@@ -10,6 +10,48 @@ namespace AVWorkstationToolkit.Tests;
 public sealed class WorkstationPlanningCoordinatorTests
 {
     [TestMethod]
+    public async Task PartialWinGetEvidenceAllowsOnlyIndependentlyConfirmedActions()
+    {
+        var ids = new[] { "Fixture.A", "Fixture.B", "Fixture.C", "Fixture.D", "Fixture.E", "Fixture.F", "Fixture.G", "Fixture.H", "Git.Git" };
+        var catalog = new CatalogParser(new DateOnly(2026, 8, 28)).NormalizeManagedCatalog(
+            ids.Select(id => new ManagedPackageInput("Standard", "Fixture", id, id, "None", "fixture", null, null)), "NeverMatch");
+        var installed = new InstalledPackageInventoryResult(ProviderQuality.Partial, ProviderFailureKind.PartialInventory,
+            [new("Fixture.A", "2.0"), new("Fixture.B", "1.0"), new("Fixture.E", "Unknown"), new("Fixture.F", "3.0")],
+            "Partial", "", new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "Fixture.C", "Fixture.H", "Git.Git" },
+            new Dictionary<string, InstalledPackageIssue>(StringComparer.OrdinalIgnoreCase)
+            {
+                ["Fixture.D"] = new(InstalledPackageIssueKind.AmbiguousIdentity, "Cannot correlate this display name.")
+            });
+        var updates = new AvailableUpdateInventoryResult(ProviderQuality.Complete, ProviderFailureKind.None,
+            [new("Fixture.B", "1.0", "2.0"), new("Fixture.D", "1.0", "2.0"), new("Fixture.F", "1.0", "2.0"),
+             new("Fixture.H", "1.0", "2.0")],
+            "ok", "");
+        var registry = Registry(ProviderQuality.Complete) with
+        {
+            Records = [new(RegistryInventorySource.Hklm64, "Git version 2.39.0", "2.39.0")]
+        };
+        var plan = await new WorkstationPlanningCoordinator(catalog, new InstalledProvider(installed), new UpdateProvider(updates),
+            new RegistryProvider(registry), new RebootProvider(new(false, [], ProviderQuality.Complete, ProviderFailureKind.None, "clear")))
+            .RefreshAsync();
+
+        var states = plan.Packages.ToDictionary(item => item.Package.Id);
+        Assert.AreEqual(PackageStatus.Current, states["Fixture.A"].Status);
+        Assert.AreEqual(PackageAction.Update, states["Fixture.B"].Action);
+        Assert.AreEqual(PackageAction.Install, states["Fixture.C"].Action);
+        Assert.AreEqual(PackageStatus.InventoryIncomplete, states["Fixture.D"].Status);
+        Assert.IsTrue(states["Fixture.E"].Installed);
+        Assert.AreEqual(PackageStatus.CheckUnavailable, states["Fixture.E"].Status);
+        Assert.AreEqual("3.0", states["Fixture.F"].InstalledVersion);
+        Assert.AreEqual(PackageStatus.CheckUnavailable, states["Fixture.F"].Status);
+        Assert.AreEqual(PackageStatus.InventoryIncomplete, states["Fixture.G"].Status);
+        Assert.AreEqual(PackageStatus.InventoryIncomplete, states["Fixture.H"].Status);
+        Assert.AreEqual(PackageStatus.InventoryIncomplete, states["Git.Git"].Status);
+        Assert.AreEqual(2, plan.Summary.ManagedActions);
+        Assert.AreEqual(6, plan.Summary.InventoryWarnings);
+        Assert.AreEqual(0, plan.Summary.Errors);
+    }
+
+    [TestMethod]
     public async Task UnavailableWinGetInventoryCannotBecomeMissingOrCurrent()
     {
         var catalog = new CatalogParser(new DateOnly(2026, 8, 28)).NormalizeManagedCatalog(

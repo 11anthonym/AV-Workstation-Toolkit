@@ -38,8 +38,10 @@ public static class PackageStatePresentation
         ArgumentNullException.ThrowIfNull(state);
         return state.ReasonCode switch
         {
-            "InstalledCurrent" => "Installed and up to date.",
+            "InstalledCurrent" => "Installed. WinGet reported no eligible update.",
             "WingetInventoryUnavailable" => "Couldn't check installed apps with WinGet.",
+            "WingetInstalledStateUncertain" or "WingetInstalledVersionUnknown" or
+            "WingetUpdateCheckUnavailable" or "WingetUpdateEvidenceConflict" => state.StatusDetail,
             "DeploymentManualHold" => "Review this app before installing it.",
             "AllowlistedInstallAvailable" => "Ready to install.",
             "MaintenanceHold" => "Automatic updates are paused for this app.",

@@ -27,8 +27,11 @@ $statuses = [ordered]@{
     RebootDetection = [string]$result.RebootDetection
 }
 foreach ($entry in $statuses.GetEnumerator()) {
-    $classification = if ($entry.Value -in @('Available','Complete')) { 'exercised' } else { 'unavailable' }
+    $classification = if ($entry.Value -in @('Available','Complete')) { 'exercised' } elseif ($entry.Value -eq 'Partial') { 'partial' } else { 'unavailable' }
     Write-Output ("LIVE_READONLY_SOURCE name={0} status={1} classification={2}" -f $entry.Key,$entry.Value,$classification)
 }
 Write-Output ("LIVE_READONLY_RESULT installed={0} updates={1} registrySources={2} rebootPending={3}" -f
     [int]$result.InstalledCount,[int]$result.UpdateCount,@($result.RegistrySources).Count,[bool]$result.Pending)
+Write-Output ("LIVE_READONLY_WINGET absent={0} uncertain={1} installedMs={2} updateMs={3} installedFailure={4} updateFailure={5}" -f
+    [int]$result.VerifiedAbsent,[int]$result.Uncertain,[long]$result.InstalledMilliseconds,[long]$result.UpdateMilliseconds,
+    [string]$result.InstalledFailure,[string]$result.UpdateFailure)

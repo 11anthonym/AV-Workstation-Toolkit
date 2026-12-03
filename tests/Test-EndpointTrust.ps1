@@ -356,6 +356,9 @@ if ($readOnlyRunnerSource -notmatch 'UseShellExecute\s*=\s*false' -or
 if ($readOnlyRunnerSource -notmatch 'WinGetReadOnlyOperation\.Version' -or
     $readOnlyRunnerSource -notmatch 'WinGetReadOnlyOperation\.InstalledInventory' -or
     $readOnlyRunnerSource -notmatch 'WinGetReadOnlyOperation\.AvailableUpdates' -or
+    $readOnlyRunnerSource -notmatch 'WinGetReadOnlyOperation\.VerifyInstalledInventory\s*=>\s*\["list",\s*"--source",\s*"winget",\s*"--disable-interactivity",\s*"--accept-source-agreements"\]' -or
+    $readOnlyRunnerSource -notmatch '\["list",\s*"--id",\s*exactPackageId!,\s*"--exact",\s*"--source",\s*"winget",\s*"--disable-interactivity",\s*"--accept-source-agreements"\]' -or
+    $readOnlyRunnerSource -notmatch 'managedIds\.Contains\(exactPackageId\)' -or
     $readOnlyRunnerSource -match '(?i)"(?:install|upgrade|uninstall|import)"|"--all"') {
     throw 'The compiled read-only WinGet policy gained an unreviewed action vector.'
 }

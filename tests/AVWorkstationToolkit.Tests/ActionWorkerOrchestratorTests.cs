@@ -15,6 +15,55 @@ public sealed class ActionWorkerOrchestratorTests
     private const string RequestId = "request-20260829-210000-89abcdef";
 
     [TestMethod]
+    public async Task WorkerVerifiesConfirmedTargetAndBlocksStaleSelectionForUncertainTarget()
+    {
+        var request = Request(ids: ["Vendor.One", "Vendor.Two"]);
+        var initial = Plan([State("Vendor.One"), State("Vendor.Two")]);
+        var uncertain = State("Vendor.Two", PackageAction.None, PackageStatus.InventoryIncomplete) with
+        {
+            Installed = false,
+            InventoryQuality = InventoryQuality.Partial
+        };
+        var before = initial with
+        {
+            Packages = [State("Vendor.One"), uncertain],
+            Providers = initial.Providers with { WinGetInventoryQuality = ProviderQuality.Partial }
+        };
+        var after = before with { Packages = [State("Vendor.One", PackageAction.None, PackageStatus.Current), uncertain] };
+        var executor = new FakeExecutor(PackageExecutionResult.Success);
+        var protocol = new MemoryProtocol(request);
+        var result = await Worker(new SequencePlans(initial, before, after, after), executor, protocol).RunAsync(request);
+
+        Assert.AreEqual(1, executor.CallCount);
+        CollectionAssert.AreEqual(new[] { PackageOutcomeStatus.Succeeded, PackageOutcomeStatus.Blocked },
+            result.Packages.Select(item => item.Status).ToArray());
+        Assert.IsTrue(result.Packages[0].Verified);
+    }
+
+    [TestMethod]
+    public async Task UpdateResultRetainsInstallerSuccessWhenTheAdvertisedUpdateDisappearsWithoutVersionChange()
+    {
+        var request = Request(action: ManagedRequestAction.Update);
+        var pending = State("Vendor.One", PackageAction.Update, PackageStatus.UpdateAvailable) with
+        {
+            InstalledVersion = "1.0", InstalledVersions = ["1.0"], AvailableVersion = "2.0"
+        };
+        var withoutUpdate = pending with
+        {
+            Action = PackageAction.None, Status = PackageStatus.Current, UpgradeAvailable = false, AvailableVersion = ""
+        };
+        var executor = new FakeExecutor(PackageExecutionResult.Success);
+        var result = await Worker(new SequencePlans(Plan([pending]), Plan([pending]), Plan([withoutUpdate])),
+            executor, new MemoryProtocol(request)).RunAsync(request);
+
+        Assert.AreEqual(1, executor.CallCount);
+        var outcome = result.Packages.Single();
+        Assert.AreEqual(PackageOutcomeStatus.Unverified, outcome.Status);
+        Assert.AreEqual(0, outcome.ExitCode);
+        Assert.IsFalse(outcome.Verified);
+    }
+
+    [TestMethod]
     public async Task SuccessfulPackageIsRevalidatedAndVerified()
     {
         var protocol = new MemoryProtocol(Request());

@@ -41,10 +41,10 @@ public static class ProductionWorkerComposition
     private static ProductionWorkerServices CreateServices(PackageCatalog catalog, long managedCatalogRevision)
     {
         var resolver = new WindowsWinGetResolver();
-        var readOnlyRunner = new WinGetReadOnlyProcessRunner(resolver);
         var managedPackages = catalog.Items
-            .Where(item => item.HasManagedExecutionAuthority)
-            .Select(item => (item.Id, item.Name));
+            .Where(item => item.Authority == CatalogAuthority.ManagedWinGet)
+            .Select(item => (item.Id, item.Name)).ToArray();
+        var readOnlyRunner = new WinGetReadOnlyProcessRunner(resolver, managedIds: managedPackages.Select(item => item.Id));
         var planning = new WorkstationPlanningCoordinator(
             catalog,
             new WinGetInstalledPackageInventory(readOnlyRunner, managedPackages),

@@ -126,6 +126,8 @@ Q-SYS Designer LTS intentionally uses vendor-page delivery. The [current Q-SYS E
 
 ## Package QA
 
+For the 1.1.4 WinGet reliability change, include the read-only provider check and the affected-workstation procedure in the [incident record](records/2026-12-03-WinGet-Inventory-Reliability.md). The procedure uses the portable candidate and leaves installation and update operations unexecuted.
+
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy RemoteSigned -STA -File .\tests\Test-Package.ps1
 ```

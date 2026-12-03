@@ -726,6 +726,32 @@ public sealed class CompiledPresentationTests
     }
 
     [TestMethod]
+    public async Task PartialInstalledInventoryExplainsScopeAndPreservesConfirmedActions()
+    {
+        var original = CreatePlan();
+        var actionable = original.Packages.First(item => item.CanSelect);
+        var uncertain = original.Packages.First(item => item.Package.Provider == ProviderKind.WinGet && item.Package.Id != actionable.Package.Id);
+        var states = original.Packages.Select(item => item == uncertain ? item with
+        {
+            Installed = false,
+            Status = PackageStatus.InventoryIncomplete,
+            Action = PackageAction.None,
+            StatusDetail = "This display name could not be correlated.",
+            ReasonCode = "WingetInstalledStateUncertain",
+            InventoryQuality = InventoryQuality.Partial
+        } : item).ToArray();
+        var providers = original.Providers with { WinGetInventoryQuality = ProviderQuality.Partial, WinGetInventoryDetail = "One installed check is incomplete." };
+        using var viewModel = new MainWindowViewModel(new QueueCoordinator(original with { Packages = states, Summary = Summarize(states), Providers = providers }));
+        await viewModel.RefreshAsync();
+
+        Assert.AreEqual("Some managed apps need an installed check", viewModel.WarningTitle);
+        Assert.Contains("actions stay available for confirmed apps", viewModel.WarningText);
+        Assert.Contains("This display name could not be correlated.", viewModel.Diagnostics!.Text);
+        Assert.Contains(actionable.Package.Id, viewModel.Packages.Where(item => item.State.CanSelect).Select(item => item.State.Package.Id));
+        Assert.DoesNotContain(uncertain.Package.Id, viewModel.Packages.Where(item => item.State.CanSelect).Select(item => item.State.Package.Id));
+    }
+
+    [TestMethod]
     public async Task PendingRestartDoesNotHideProviderFailureDetail()
     {
         var original = CreatePlan(rebootPending: true, inventoryWarning: true);

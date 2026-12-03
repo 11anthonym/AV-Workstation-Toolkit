@@ -61,8 +61,11 @@ public sealed class DiagnosticsViewModel : ObservableObject
                     ? "Installed versions are still shown, but update availability is unknown."
                     : "Update availability is unknown. Installation information may also be incomplete.",
                 "Select Check again. If this continues, copy or export diagnostics when reporting the problem."),
-            (DiagnosticIssueCode.InventoryUnavailable, "WinGet inventory") or
             (DiagnosticIssueCode.SourceWarning, "WinGet inventory") => (
+                "Some managed apps need an installed check",
+                "Install and update actions stay available for confirmed apps that meet policy. Each affected row explains its incomplete check.",
+                "Select Check again. If this continues, copy or export diagnostics when reporting the problem."),
+            (DiagnosticIssueCode.InventoryUnavailable, "WinGet inventory") => (
                 "Couldn't check installed apps",
                 "AVWT couldn't confirm which managed apps are installed. Install and update actions stay unavailable for uncertain items.",
                 "Select Check again. If this continues, copy or export diagnostics when reporting the problem."),

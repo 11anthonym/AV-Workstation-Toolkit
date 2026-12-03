@@ -139,8 +139,10 @@ public static partial class WinGetInventoryParsers
         (0x30000, 0x3fffd)
     ];
 
-    [GeneratedRegex(@"^[A-Za-z0-9][A-Za-z0-9+_.-]{1,127}$", RegexOptions.CultureInvariant, 1000)]
+    [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9+_.-]{1,127}\z", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex PackageIdPattern();
+
+    internal static bool IsPackageId(string? value) => value is not null && PackageIdPattern().IsMatch(value);
 
     [GeneratedRegex(@"^Name +Id +Version +Available(?: +Source)? *$", RegexOptions.CultureInvariant, 1000)]
     private static partial Regex UpdateHeaderPattern();
@@ -156,7 +158,7 @@ public static partial class WinGetInventoryParsers
     public static IReadOnlyList<InstalledPackageRecord> ParseInstalledExport(string json)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(json);
-        using var document = JsonDocument.Parse(json, new JsonDocumentOptions { AllowTrailingCommas = false, CommentHandling = JsonCommentHandling.Disallow, MaxDepth = 32 });
+        using var document = JsonDocument.Parse(json, new JsonDocumentOptions { AllowDuplicateProperties = false, MaxDepth = 32 });
         if (document.RootElement.ValueKind != JsonValueKind.Object ||
             !document.RootElement.TryGetProperty("Sources", out var sources) || sources.ValueKind != JsonValueKind.Array)
             throw new InvalidDataException("WinGet export JSON does not contain the required Sources collection.");
@@ -164,14 +166,21 @@ public static partial class WinGetInventoryParsers
         var packages = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         foreach (var source in sources.EnumerateArray())
         {
-            if (source.ValueKind != JsonValueKind.Object || !source.TryGetProperty("Packages", out var sourcePackages)) continue;
-            if (sourcePackages.ValueKind != JsonValueKind.Array) throw new InvalidDataException("WinGet export Packages value is not an array.");
+            if (source.ValueKind != JsonValueKind.Object ||
+                !source.TryGetProperty("Packages", out var sourcePackages) || sourcePackages.ValueKind != JsonValueKind.Array)
+                throw new InvalidDataException("WinGet export is missing the required Packages collection.");
+            if (!source.TryGetProperty("SourceDetails", out var details) || details.ValueKind != JsonValueKind.Object ||
+                !HasValue(details, "Name", "winget") ||
+                !HasValue(details, "Type", "Microsoft.PreIndexed.Package") ||
+                !HasValue(details, "Identifier", "Microsoft.Winget.Source_8wekyb3d8bbwe") ||
+                !HasValue(details, "Argument", "https://cdn.winget.microsoft.com/cache"))
+                throw new InvalidDataException("WinGet export does not identify the approved Microsoft WinGet source.");
             foreach (var raw in sourcePackages.EnumerateArray())
             {
                 if (raw.ValueKind != JsonValueKind.Object || !raw.TryGetProperty("PackageIdentifier", out var idValue) || idValue.ValueKind != JsonValueKind.String)
                     throw new InvalidDataException("WinGet export JSON contains a package without PackageIdentifier.");
                 var id = idValue.GetString() ?? string.Empty;
-                if (id != id.Trim() || !PackageIdPattern().IsMatch(id)) throw new InvalidDataException($"WinGet export JSON contains an invalid package identifier: '{id}'.");
+                if (id != id.Trim() || !PackageIdPattern().IsMatch(id)) throw new InvalidDataException("WinGet export JSON contains an invalid package identifier.");
                 var version = string.Empty;
                 if (raw.TryGetProperty("Version", out var versionValue))
                 {
@@ -180,13 +189,23 @@ public static partial class WinGetInventoryParsers
                 }
                 ValidateVersionText(id, version);
                 if (!packages.TryGetValue(id, out var versions)) packages.Add(id, versions = []);
-                if (version.Length > 0 && !versions.Contains(version, StringComparer.Ordinal)) versions.Add(version);
+                if (!versions.Contains(version, StringComparer.Ordinal)) versions.Add(version);
             }
         }
-        return packages.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase)
-            .Select(pair => new InstalledPackageRecord(pair.Key, string.Join(" / ", pair.Value.OrderBy(value => value, StringComparer.Ordinal))))
-            .ToArray();
+        return BuildInstalledRecords(packages);
+
+        static bool HasValue(JsonElement details, string name, string expected) =>
+            details.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String &&
+            string.Equals(value.GetString(), expected, StringComparison.Ordinal);
     }
+
+    private static InstalledPackageRecord[] BuildInstalledRecords(Dictionary<string, List<string>> packages) =>
+        packages.OrderBy(pair => pair.Key, StringComparer.OrdinalIgnoreCase).Select(pair =>
+        {
+            var versions = pair.Value.Order(StringComparer.Ordinal).ToArray();
+            return new InstalledPackageRecord(pair.Key, string.Join(" / ", versions.Where(value => value.Length > 0)),
+                versions.Length > 1 ? versions : null);
+        }).ToArray();
 
     public static IReadOnlyList<AvailableUpdateRecord> ParseAvailableUpdates(string text)
     {
@@ -425,56 +444,10 @@ public static partial class WinGetInventoryParsers
         return new($"{reason} Line {lineIndex + 1}; section: {section}; table: {tableNumber}; excerpt: {safeLine}");
     }
 
-    public static bool DiagnosticNamesMissingCatalogPackage(
-        string diagnosticOutput,
-        IEnumerable<(string Id, string Name)> catalogPackages,
-        IReadOnlyCollection<InstalledPackageRecord> installed)
-    {
-        if (string.IsNullOrWhiteSpace(diagnosticOutput)) return false;
-        var installedIds = installed.Select(package => package.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
-        return catalogPackages.Where(package => !installedIds.Contains(package.Id)).Any(package =>
-            diagnosticOutput.Contains(package.Id, StringComparison.OrdinalIgnoreCase) ||
-            diagnosticOutput.Contains(package.Name, StringComparison.OrdinalIgnoreCase));
-    }
-
     private static void ValidateVersionText(string id, string value)
     {
         if (value.Length > 256 || value.Any(character => char.IsControl(character) || character == '\u007f'))
             throw new InvalidDataException($"WinGet output contains an invalid version for '{id}'.");
-    }
-}
-
-public sealed class WinGetInstalledPackageInventory : IInstalledPackageInventory
-{
-    private readonly IWinGetReadOnlyProcessRunner runner;
-    private readonly IReadOnlyList<(string Id, string Name)> managedCatalog;
-
-    public WinGetInstalledPackageInventory(IWinGetReadOnlyProcessRunner runner, IEnumerable<(string Id, string Name)> managedCatalog)
-    {
-        this.runner = runner ?? throw new ArgumentNullException(nameof(runner));
-        this.managedCatalog = managedCatalog?.ToArray() ?? throw new ArgumentNullException(nameof(managedCatalog));
-    }
-
-    public async Task<InstalledPackageInventoryResult> ReadAsync(CancellationToken cancellationToken = default)
-    {
-        var process = await runner.RunAsync(WinGetReadOnlyOperation.InstalledInventory, cancellationToken).ConfigureAwait(false);
-        var diagnostic = string.Join(Environment.NewLine, new[] { process.StdOut, process.StdErr }.Where(value => value.Length > 0));
-        if (process.Failure != ProviderFailureKind.None || process.ExitCode != 0)
-            return new(ProviderQuality.Unavailable, process.Failure == ProviderFailureKind.None ? ProviderFailureKind.ExecutionFailed : process.Failure,
-                [], "WinGet installed-package inventory command failed.", diagnostic);
-        try
-        {
-            var packages = WinGetInventoryParsers.ParseInstalledExport(process.ExportJson);
-            if (WinGetInventoryParsers.DiagnosticNamesMissingCatalogPackage(diagnostic, managedCatalog, packages))
-                return new(ProviderQuality.Partial, ProviderFailureKind.PartialInventory, packages,
-                    "WinGet reported a catalog package that could not be mapped into structured inventory.", diagnostic);
-            return new(ProviderQuality.Complete, ProviderFailureKind.None, packages,
-                "Installed-package inventory loaded from validated WinGet export JSON.", diagnostic);
-        }
-        catch (Exception exception) when (exception is JsonException or InvalidDataException or ArgumentException)
-        {
-            return new(ProviderQuality.Malformed, ProviderFailureKind.MalformedOutput, [], exception.Message, diagnostic);
-        }
     }
 }
 

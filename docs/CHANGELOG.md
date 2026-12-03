@@ -1,5 +1,11 @@
 # Change Log
 
+## 2026-12-03 — WinGet installed inventory reliability (unreleased, for 1.1.4)
+
+- Classify WinGet export messages by identity and verify omitted managed IDs before allowing installation. An unrelated application or auxiliary component warning no longer disables the managed plan.
+- Keep confirmed installed versions and eligible actions available when another app's installation check is incomplete. Show the affected IDs and verification outcomes in Diagnostics.
+- Apply the same evidence checks before and after worker actions and when reconciling workstation migration checklists.
+
 ## 2026-09-30 — Update check with non-ASCII app names (unreleased, for 1.1.4)
 
 - The update check no longer fails when an installed app with an update has a non-ASCII character in its name. With HWiNFO 8.50 installed, whose name is `HWiNFO® 64`, every check ended in **Couldn't check for updates** with "WinGet update output contains a malformed package row", and update availability was unknown for every app. WinGet writes UTF-8 to a redirected stream, but the app set no encoding for it, and a process without a console decodes with the Windows ANSI code page: `®` arrived as `Â®`, one character too many, which moved every later column of that row. The parser refused the row, as it should for a row that doesn't fit its table. The app and the worker now read WinGet's output and error streams as UTF-8, so the row parses and WinGet text in the activity log shows such names correctly. The parser is unchanged and still refuses a misaligned row.

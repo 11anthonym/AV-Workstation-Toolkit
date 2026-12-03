@@ -98,8 +98,8 @@ public static class CompiledAppComposition
         var supplementary = loader.LoadSupplementary(repositoryRoot);
         var catalog = new PackageCatalog(managedCatalog.Catalog.Items.Concat(supplementary.Items));
         var resolver = new WindowsWinGetResolver();
-        var runner = new WinGetReadOnlyProcessRunner(resolver);
-        var managed = catalog.Items.Where(item => item.HasManagedExecutionAuthority).Select(item => (item.Id, item.Name));
+        var managed = catalog.Items.Where(item => item.Authority == CatalogAuthority.ManagedWinGet).Select(item => (item.Id, item.Name)).ToArray();
+        var runner = new WinGetReadOnlyProcessRunner(resolver, managedIds: managed.Select(item => item.Id));
         var installedInventory = new WinGetInstalledPackageInventory(runner, managed);
         var registryInventory = new WindowsUninstallRegistryInventory();
         var planning = new WorkstationPlanningCoordinator(

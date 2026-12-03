@@ -5,17 +5,32 @@ namespace AVWorkstationToolkit.Application.Inventory;
 public enum ProviderQuality { Complete, Partial, Unavailable, Malformed }
 public enum ProviderFailureKind { None, ProviderUnavailable, ExecutionFailed, TimedOut, MalformedOutput, PartialInventory, TrustFailure, Cancelled, OutputLimitExceeded }
 public enum RegistryInventorySource { Hklm64, Hklm32, Hkcu }
-public enum WinGetReadOnlyOperation { Version, InstalledInventory, AvailableUpdates }
+public enum WinGetReadOnlyOperation { Version, InstalledInventory, AvailableUpdates, VerifyInstalledInventory, VerifyInstalledPackage }
 
-public sealed record InstalledPackageRecord(string Id, string InstalledVersion);
+public sealed record InstalledPackageRecord(string Id, string InstalledVersion, IReadOnlyList<string>? Versions = null);
 public sealed record AvailableUpdateRecord(string Id, string InstalledVersion, string AvailableVersion);
+
+public static class WinGetInstalledVersion
+{
+    public static bool IsKnown(string version) =>
+        !string.IsNullOrWhiteSpace(version) && !version.Equals("Unknown", StringComparison.OrdinalIgnoreCase) && version != "?";
+}
+
+public enum InstalledPackageIssueKind { AmbiguousIdentity, MissingExportedVersion, UnrecognizedDiagnostic, VerificationUnavailable, ConflictingEvidence }
+
+public sealed record InstalledPackageIssue(InstalledPackageIssueKind Kind, string Detail);
 
 public sealed record InstalledPackageInventoryResult(
     ProviderQuality Quality,
     ProviderFailureKind Failure,
     IReadOnlyList<InstalledPackageRecord> Packages,
     string Detail,
-    string DiagnosticOutput);
+    string DiagnosticOutput,
+    IReadOnlySet<string>? VerifiedAbsentIds = null,
+    IReadOnlyDictionary<string, InstalledPackageIssue>? PackageIssues = null)
+{
+    public bool HasUsableRecords => Quality is ProviderQuality.Complete or ProviderQuality.Partial;
+}
 
 public sealed record AvailableUpdateInventoryResult(
     ProviderQuality Quality,
@@ -112,7 +127,7 @@ public interface IWinGetResolver
 
 public interface IWinGetReadOnlyProcessRunner
 {
-    Task<WinGetProcessResult> RunAsync(WinGetReadOnlyOperation operation, CancellationToken cancellationToken = default);
+    Task<WinGetProcessResult> RunAsync(WinGetReadOnlyOperation operation, CancellationToken cancellationToken = default, string? exactPackageId = null);
 }
 
 // Later phases own these mutation and transport boundaries. Phase 3 does not implement them.
