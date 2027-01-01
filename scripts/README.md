@@ -2,7 +2,7 @@
 
 For the primary graphical package-selection workflow, see [the desktop app operator guide](../docs/AV-Workstation-Toolkit-Operator-Guide.md). The commands below remain supported for snapshot and terminal-based operation.
 
-Run from the repository root. Packaged runs default to `%LOCALAPPDATA%\AVWorkstationToolkit\snapshots`; source checkouts default to `snapshots`:
+Run from the repository root. Source checkouts, including Git worktrees, default to their own `snapshots` directory. Packaged runs default to `%LOCALAPPDATA%\AVWorkstationToolkit\snapshots`.
 
 ```powershell
 .\scripts\Get-WorkstationSnapshot.ps1 -IncludeDirectorySizes

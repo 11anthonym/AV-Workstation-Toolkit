@@ -482,7 +482,10 @@
                                           "OfficialProductUri":  "https://www.extron.com/product/software/edidmanager30",
                                           "ValidationMethod":  [
                                                                    "Unknown"
-                                                               ]
+                                                               ],
+                                          "WorkflowCategories":  [
+                                                                     "VideoEdidSignal"
+                                                                 ]
                                       }
                      },
                      {

@@ -83,9 +83,9 @@ the desktop app is the primary workflow.
 
 ## The catalog
 
-AV Workstation Toolkit combines 30 exact-ID WinGet applications, 25 operational
-external records, and 283 non-deployable commercial AV awareness records. The
-resulting 338-record catalog can describe role, discipline, workflow, lifecycle,
+The source catalog combines 30 exact-ID WinGet applications, 25 operational
+external records, and 285 non-deployable commercial AV awareness records. The
+340 records can describe role, discipline, workflow, lifecycle,
 licensing, distribution policy, installation form, metadata verification,
 provenance, access restrictions, account/training requirements, workstation
 impact, supported platform, version policy, and official source without turning

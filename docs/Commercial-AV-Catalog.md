@@ -23,16 +23,16 @@ No earlier state grants a later one. In particular, a catalog record is not an a
 |---|---|---:|---|
 | `manifests/managed-applications.json` | Compiled-runtime exact-ID, approved WinGet applications | 30 | Yes, subject to profile, risk, hold, reboot, and live-state checks |
 | `manifests/external-applications.json` | Operational external detection and reviewed provider behavior | 25 | Never |
-| `catalog/vendors/*.json` | Authoritative, reviewable per-manufacturer awareness sources | 283 | Never |
-| `manifests/commercial-av-catalog.json` | Deterministically compiled and embedded commercial AV awareness artifact | 283 | Never |
+| `catalog/vendors/*.json` | Authoritative, reviewable per-manufacturer awareness sources | 285 | Never |
+| `manifests/commercial-av-catalog.json` | Deterministically compiled and embedded commercial AV awareness artifact | 285 | Never |
 
-The combined catalog has 338 unique records. Seven operational records are independently detectable Crestron child applications delivered through one shared secure parent provider.
+The combined source catalog has 340 unique records. Seven operational records are independently detectable Crestron child applications delivered through one shared secure parent provider.
 
 `external-applications.json` remains the small operational boundary. The vendor sources can grow broadly without increasing the automatic execution surface; only the validated compiled artifact is embedded at runtime.
 
 ## Authoring and compilation
 
-`catalog/vendors/*.json` is the single source of truth for broad awareness records. Each source file owns exactly one normalized vendor identity. The build-time compiler reads every file using strict UTF-8, validates source/file/vendor agreement, normalizes records through the same core catalog parser used by AV Workstation Toolkit, rejects duplicate IDs or vendors, and confirms that every result remains `External`, `ManualHold`, `Hold`, and non-managed.
+`catalog/vendors/*.json` is the single source of truth for broad awareness records. Each source file owns exactly one normalized vendor identity. The build-time compiler reads every file using strict UTF-8, validates source/file/vendor agreement, and rejects duplicate IDs or vendors. The compiled runtime parser validates the generated artifact. Source QA checks that the artifact is current, and compiled QA verifies that each record stays `External`, `ManualHold`, `Hold`, and non-managed.
 
 ```text
 catalog/vendors/*.json

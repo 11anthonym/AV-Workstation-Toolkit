@@ -44,7 +44,27 @@
                                           "OfficialDownloadUri":  "https://www.roomeqwizard.com/",
                                           "ValidationMethod":  [
                                                                    "OfficialVersionPage"
-                                                               ]
+                                                               ],
+                                          "DistributionPolicy":  "LinkOnly",
+                                          "InstallationForms":  [
+                                                                    "Installed",
+                                                                    "EXE"
+                                                                ],
+                                          "WorkflowCategories":  [
+                                                                     "AudioMeasurementAoIP"
+                                                                 ],
+                                          "Verification":  {
+                                                               "VerifiedOn":  "2026-12-31",
+                                                               "ReviewTriggers":  [
+                                                                                      "DomainChange",
+                                                                                      "DownloadStrategyChange",
+                                                                                      "ProductDiscontinued"
+                                                                                  ]
+                                                           },
+                                          "Provenance":  {
+                                                             "AuthoritativeDomain":  "roomeqwizard.com",
+                                                             "DownloadStrategy":  "VendorPage"
+                                                         }
                                       }
                      }
                  ]

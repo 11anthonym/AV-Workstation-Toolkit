@@ -70,15 +70,13 @@
                      {
                          "Name":  "Microsoft Sysinternals Suite",
                          "Id":  "Microsoft.SysinternalsSuite",
-                         "KnownVersion":  "2026.7",
                          "Note":  "Microsoft troubleshooting suite including Process Monitor, Process Explorer, TCPView, Sigcheck, Autoruns, PsPing, PendMoves, and other diagnostics. Individual tools can make privileged changes and remain operator-invoked.",
                          "Metadata":  {
                                           "Vendor":  "Microsoft",
                                           "ProductFamily":  "Sysinternals",
                                           "ApplicationType":  [
                                                                   "FieldUtility",
-                                                                  "NetworkUtility",
-                                                                  "UsbDiagnostic"
+                                                                  "NetworkUtility"
                                                               ],
                                           "Priority":  "UTILITY",
                                           "Roles":  [
@@ -112,11 +110,12 @@
                                           "ValidationMethod":  [
                                                                    "OfficialVersionPage"
                                                                ],
-                                          "DistributionPolicy":  "ReviewBeforeBundling",
+                                          "DistributionPolicy":  "LinkOnly",
                                           "WorkflowCategories":  [
                                                                       "WindowsDiagnostics",
                                                                       "NetworkCaptureTiming",
-                                                                      "DiscoveryReachability"
+                                                                      "DiscoveryReachability",
+                                                                      "ProtocolSocketTesting"
                                                                   ],
                                           "InstallationForms":  [
                                                                     "ZIP",
@@ -124,7 +123,7 @@
                                                                     "Portable"
                                                                 ],
                                           "Verification":  {
-                                                               "VerifiedOn":  "2026-08-25",
+                                                               "VerifiedOn":  "2026-12-31",
                                                                "ReviewTriggers":  [
                                                                                       "DomainChange",
                                                                                       "PublisherChange",

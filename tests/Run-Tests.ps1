@@ -300,6 +300,27 @@ Invoke-Check 'Catalog query API composes role, access, lifecycle, impact, and in
     Assert-True (@(Find-AVWorkstationToolkitCatalog -Catalog $catalog -KnownButUnmanaged).Count -ge $expectedAwarenessCount) 'Known-but-unmanaged query omitted awareness records.'
     Assert-True (@(Find-AVWorkstationToolkitCatalog -Catalog $catalog -SourceUnavailable).Count -gt 5) 'Unavailable-source query returned too few records.'
 }
+Invoke-Check 'Reviewed diagnostic and firmware tools are discoverable without gaining delivery authority' {
+    $audioTools = @(Find-AVWorkstationToolkitCatalog -Catalog $catalog -WorkflowCategory AudioMeasurementAoIP -InstallationForm EXE)
+    Assert-Contains $audioTools.Id 'REW.RoomEQWizard' 'Audio measurement query omitted REW.'
+    Assert-Contains $audioTools.Id 'OpenSoundMeter.OpenSoundMeter' 'Audio measurement query omitted Open Sound Meter.'
+    $socketTools = @(Find-AVWorkstationToolkitCatalog -Catalog $catalog -WorkflowCategory ProtocolSocketTesting -DistributionPolicy LinkOnly)
+    Assert-Contains $socketTools.Id 'Microsoft.SysinternalsSuite' 'Socket diagnostics query omitted Sysinternals Suite.'
+    $edidTools = @(Find-AVWorkstationToolkitCatalog -Catalog $catalog -WorkflowCategory VideoEdidSignal)
+    Assert-Contains $edidTools.Id 'Extron.EDIDManager' 'EDID workflow query omitted Extron EDID Manager.'
+
+    $firmwareTools = @(Find-AVWorkstationToolkitCatalog -Catalog $catalog -WorkflowCategory ManufacturerPack -FirmwareUtility -VersionCoupling FirmwarePaired -DistributionPolicy LinkOnly)
+    foreach ($id in @('Yamaha.RRemote', 'AllenHeath.DLiveDirector')) {
+        $item = $firmwareTools | Where-Object Id -eq $id
+        Assert-Equal $id $item.Id 'Firmware-paired manufacturer query omitted a reviewed tool.'
+        Assert-Equal 'AwarenessOnly' $item.DeploymentClass "$id is outside the awareness class."
+        Assert-Equal 'Awareness' $item.DeliveryMode "$id gained a delivery action."
+        Assert-Equal 'ManualHold' $item.Deployment "$id gained deployment authority."
+        Assert-Equal 'Hold' $item.Maintenance "$id gained maintenance authority."
+        $planItem = $plan.Packages | Where-Object Id -eq $id
+        Assert-True (-not $planItem.CanSelect) "$id became selectable."
+    }
+}
 Invoke-Check 'Desktop catalog filters compose manufacturer, discipline, policy, search, and profile criteria' {
     $vendors = @(Get-AVWorkstationToolkitCatalogVendors -Catalog $catalog)
     Assert-True ($vendors.Count -gt 100) 'Dynamic manufacturer list is unexpectedly small.'

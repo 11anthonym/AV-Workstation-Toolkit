@@ -169,6 +169,69 @@
                                                                    "OfficialVersionPage"
                                                                ]
                                       }
+                     },
+                     {
+                         "Name":  "Yamaha R Remote",
+                         "Id":  "Yamaha.RRemote",
+                         "Note":  "Controls preamps and other parameters on supported Yamaha Dante I/O racks and can update device firmware.",
+                         "Metadata":  {
+                                          "Vendor":  "Yamaha Professional Audio",
+                                          "ProductFamily":  "R Series",
+                                          "ApplicationType":  [
+                                                                  "AudioNetworking",
+                                                                  "FirmwareUtility"
+                                                              ],
+                                          "Priority":  "P1",
+                                          "Roles":  [
+                                                        "FieldService",
+                                                        "Commissioning",
+                                                        "DSPEngineering"
+                                                    ],
+                                          "DeploymentClass":  "AwarenessOnly",
+                                          "MaintenancePolicy":  "ProjectPinned",
+                                          "VersionRule":  "ProjectPinned",
+                                          "VersionCoupling":  {
+                                                                  "Mode":  "FirmwarePaired",
+                                                                  "Notes":  "Check Yamaha\u0027s compatibility list for the target I/O rack and firmware. Yamaha lists Windows 11 for v7 and Windows 10/11 for v6. Dante Controller is required."
+                                                              },
+                                          "CurrentOrLegacy":  "Current",
+                                          "DownloadAccess":  [
+                                                                 "PUBLIC-PAGE"
+                                                             ],
+                                          "DistributionPolicy":  "LinkOnly",
+                                          "InstallationForms":  [
+                                                                    "Installed",
+                                                                    "ZIP"
+                                                                ],
+                                          "WorkflowCategories":  [
+                                                                     "AudioMeasurementAoIP",
+                                                                     "ManufacturerPack"
+                                                                 ],
+                                          "SystemImpact":  {
+                                                               "FirmwareUtility":  true
+                                                           },
+                                          "SupportedOS":  [
+                                                              "Windows",
+                                                              "macOS"
+                                                          ],
+                                          "OfficialProductUri":  "https://usa.yamaha.com/audio/portable-pa/products/apps-software/r-remote/",
+                                          "OfficialDownloadUri":  "https://usa.yamaha.com/support/updates/r-remote-win.html?business=",
+                                          "ValidationMethod":  [
+                                                                   "OfficialVersionPage"
+                                                               ],
+                                          "Verification":  {
+                                                               "VerifiedOn":  "2026-12-31",
+                                                               "ReviewTriggers":  [
+                                                                                      "DomainChange",
+                                                                                      "DownloadStrategyChange",
+                                                                                      "ProductDiscontinued"
+                                                                                  ]
+                                                           },
+                                          "Provenance":  {
+                                                             "AuthoritativeDomain":  "yamaha.com",
+                                                             "DownloadStrategy":  "VendorPage"
+                                                         }
+                                      }
                      }
                  ]
 }

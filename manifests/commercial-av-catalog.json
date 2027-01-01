@@ -600,6 +600,67 @@
                                       }
                      },
                      {
+                         "Name":  "Allen \u0026 Heath dLive Director",
+                         "Id":  "AllenHeath.DLiveDirector",
+                         "Note":  "Prepares dLive shows offline, controls a connected system and can update dLive firmware.",
+                         "Metadata":  {
+                                          "Vendor":  "Allen \u0026 Heath",
+                                          "ProductFamily":  "dLive",
+                                          "ApplicationType":  [
+                                                                  "DSPAudio",
+                                                                  "FirmwareUtility"
+                                                              ],
+                                          "Priority":  "P1",
+                                          "Roles":  [
+                                                        "FieldService",
+                                                        "Commissioning",
+                                                        "DSPEngineering"
+                                                    ],
+                                          "DeploymentClass":  "AwarenessOnly",
+                                          "MaintenancePolicy":  "ProjectPinned",
+                                          "VersionRule":  "ProjectPinned",
+                                          "VersionCoupling":  {
+                                                                  "Mode":  "FirmwarePaired",
+                                                                  "Notes":  "Choose the Director release published for the target dLive firmware. Shows saved with newer firmware cannot load on earlier firmware."
+                                                              },
+                                          "CurrentOrLegacy":  "Current",
+                                          "DownloadAccess":  [
+                                                                 "PUBLIC-DL"
+                                                             ],
+                                          "DistributionPolicy":  "LinkOnly",
+                                          "InstallationForms":  [
+                                                                    "Installed"
+                                                                ],
+                                          "WorkflowCategories":  [
+                                                                     "ManufacturerPack"
+                                                                 ],
+                                          "SystemImpact":  {
+                                                               "FirmwareUtility":  true
+                                                           },
+                                          "SupportedOS":  [
+                                                              "Windows",
+                                                              "macOS"
+                                                          ],
+                                          "OfficialProductUri":  "https://www.allen-heath.com/hardware/dlive-series/all-models/resources/",
+                                          "OfficialDownloadUri":  "https://www.allen-heath.com/hardware/dlive-series/all-models/resources/",
+                                          "ValidationMethod":  [
+                                                                   "OfficialVersionPage"
+                                                               ],
+                                          "Verification":  {
+                                                               "VerifiedOn":  "2026-12-31",
+                                                               "ReviewTriggers":  [
+                                                                                      "DomainChange",
+                                                                                      "DownloadStrategyChange",
+                                                                                      "ProductDiscontinued"
+                                                                                  ]
+                                                           },
+                                          "Provenance":  {
+                                                             "AuthoritativeDomain":  "allen-heath.com",
+                                                             "DownloadStrategy":  "VendorPage"
+                                                         }
+                                      }
+                     },
+                     {
                          "Name":  "AMX NetLinx Studio 4",
                          "Id":  "AMX.NetLinxStudio4",
                          "Note":  "Primary AMX NetLinx programming environment; version selection remains project and controller-family specific.",
@@ -5650,7 +5711,10 @@
                                           "OfficialProductUri":  "https://www.extron.com/product/software/edidmanager30",
                                           "ValidationMethod":  [
                                                                    "Unknown"
-                                                               ]
+                                                               ],
+                                          "WorkflowCategories":  [
+                                                                     "VideoEdidSignal"
+                                                                 ]
                                       }
                      },
                      {
@@ -8357,15 +8421,13 @@
                      {
                          "Name":  "Microsoft Sysinternals Suite",
                          "Id":  "Microsoft.SysinternalsSuite",
-                         "KnownVersion":  "2026.7",
                          "Note":  "Microsoft troubleshooting suite including Process Monitor, Process Explorer, TCPView, Sigcheck, Autoruns, PsPing, PendMoves, and other diagnostics. Individual tools can make privileged changes and remain operator-invoked.",
                          "Metadata":  {
                                           "Vendor":  "Microsoft",
                                           "ProductFamily":  "Sysinternals",
                                           "ApplicationType":  [
                                                                   "FieldUtility",
-                                                                  "NetworkUtility",
-                                                                  "UsbDiagnostic"
+                                                                  "NetworkUtility"
                                                               ],
                                           "Priority":  "UTILITY",
                                           "Roles":  [
@@ -8399,11 +8461,12 @@
                                           "ValidationMethod":  [
                                                                    "OfficialVersionPage"
                                                                ],
-                                          "DistributionPolicy":  "ReviewBeforeBundling",
+                                          "DistributionPolicy":  "LinkOnly",
                                           "WorkflowCategories":  [
                                                                      "WindowsDiagnostics",
                                                                      "NetworkCaptureTiming",
-                                                                     "DiscoveryReachability"
+                                                                     "DiscoveryReachability",
+                                                                     "ProtocolSocketTesting"
                                                                  ],
                                           "InstallationForms":  [
                                                                     "ZIP",
@@ -8411,7 +8474,7 @@
                                                                     "Portable"
                                                                 ],
                                           "Verification":  {
-                                                               "VerifiedOn":  "2026-08-25",
+                                                               "VerifiedOn":  "2026-12-31",
                                                                "ReviewTriggers":  [
                                                                                       "DomainChange",
                                                                                       "PublisherChange",
@@ -9458,7 +9521,28 @@
                                           "ValidationMethod":  [
                                                                    "Registry",
                                                                    "OfficialVersionPage"
-                                                               ]
+                                                               ],
+                                          "DistributionPolicy":  "ReviewBeforeBundling",
+                                          "InstallationForms":  [
+                                                                    "Installed",
+                                                                    "EXE"
+                                                                ],
+                                          "WorkflowCategories":  [
+                                                                     "AudioMeasurementAoIP"
+                                                                 ],
+                                          "Verification":  {
+                                                               "VerifiedOn":  "2026-12-31",
+                                                               "ReviewTriggers":  [
+                                                                                      "DomainChange",
+                                                                                      "DownloadStrategyChange",
+                                                                                      "ProductDiscontinued"
+                                                                                  ]
+                                                           },
+                                          "Provenance":  {
+                                                             "AuthoritativeDomain":  "opensoundmeter.com",
+                                                             "DownloadStrategy":  "VendorPage",
+                                                             "VendorHashAvailability":  "Available"
+                                                         }
                                       }
                      },
                      {
@@ -10704,7 +10788,27 @@
                                           "OfficialDownloadUri":  "https://www.roomeqwizard.com/",
                                           "ValidationMethod":  [
                                                                    "OfficialVersionPage"
-                                                               ]
+                                                               ],
+                                          "DistributionPolicy":  "LinkOnly",
+                                          "InstallationForms":  [
+                                                                    "Installed",
+                                                                    "EXE"
+                                                                ],
+                                          "WorkflowCategories":  [
+                                                                     "AudioMeasurementAoIP"
+                                                                 ],
+                                          "Verification":  {
+                                                               "VerifiedOn":  "2026-12-31",
+                                                               "ReviewTriggers":  [
+                                                                                      "DomainChange",
+                                                                                      "DownloadStrategyChange",
+                                                                                      "ProductDiscontinued"
+                                                                                  ]
+                                                           },
+                                          "Provenance":  {
+                                                             "AuthoritativeDomain":  "roomeqwizard.com",
+                                                             "DownloadStrategy":  "VendorPage"
+                                                         }
                                       }
                      },
                      {
@@ -12660,6 +12764,69 @@
                                           "ValidationMethod":  [
                                                                    "OfficialVersionPage"
                                                                ]
+                                      }
+                     },
+                     {
+                         "Name":  "Yamaha R Remote",
+                         "Id":  "Yamaha.RRemote",
+                         "Note":  "Controls preamps and other parameters on supported Yamaha Dante I/O racks and can update device firmware.",
+                         "Metadata":  {
+                                          "Vendor":  "Yamaha Professional Audio",
+                                          "ProductFamily":  "R Series",
+                                          "ApplicationType":  [
+                                                                  "AudioNetworking",
+                                                                  "FirmwareUtility"
+                                                              ],
+                                          "Priority":  "P1",
+                                          "Roles":  [
+                                                        "FieldService",
+                                                        "Commissioning",
+                                                        "DSPEngineering"
+                                                    ],
+                                          "DeploymentClass":  "AwarenessOnly",
+                                          "MaintenancePolicy":  "ProjectPinned",
+                                          "VersionRule":  "ProjectPinned",
+                                          "VersionCoupling":  {
+                                                                  "Mode":  "FirmwarePaired",
+                                                                  "Notes":  "Check Yamaha\u0027s compatibility list for the target I/O rack and firmware. Yamaha lists Windows 11 for v7 and Windows 10/11 for v6. Dante Controller is required."
+                                                              },
+                                          "CurrentOrLegacy":  "Current",
+                                          "DownloadAccess":  [
+                                                                 "PUBLIC-PAGE"
+                                                             ],
+                                          "DistributionPolicy":  "LinkOnly",
+                                          "InstallationForms":  [
+                                                                    "Installed",
+                                                                    "ZIP"
+                                                                ],
+                                          "WorkflowCategories":  [
+                                                                     "AudioMeasurementAoIP",
+                                                                     "ManufacturerPack"
+                                                                 ],
+                                          "SystemImpact":  {
+                                                               "FirmwareUtility":  true
+                                                           },
+                                          "SupportedOS":  [
+                                                              "Windows",
+                                                              "macOS"
+                                                          ],
+                                          "OfficialProductUri":  "https://usa.yamaha.com/audio/portable-pa/products/apps-software/r-remote/",
+                                          "OfficialDownloadUri":  "https://usa.yamaha.com/support/updates/r-remote-win.html?business=",
+                                          "ValidationMethod":  [
+                                                                   "OfficialVersionPage"
+                                                               ],
+                                          "Verification":  {
+                                                               "VerifiedOn":  "2026-12-31",
+                                                               "ReviewTriggers":  [
+                                                                                      "DomainChange",
+                                                                                      "DownloadStrategyChange",
+                                                                                      "ProductDiscontinued"
+                                                                                  ]
+                                                           },
+                                          "Provenance":  {
+                                                             "AuthoritativeDomain":  "yamaha.com",
+                                                             "DownloadStrategy":  "VendorPage"
+                                                         }
                                       }
                      },
                      {

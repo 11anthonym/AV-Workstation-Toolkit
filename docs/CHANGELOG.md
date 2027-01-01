@@ -1,5 +1,13 @@
 # Change Log
 
+## 2026-12-31 — Catalog and developer tooling (unreleased)
+
+- Added Yamaha R Remote and Allen & Heath dLive Director to the commercial awareness catalog with official vendor links and firmware compatibility guidance. [Yamaha R Remote requirements](https://usa.yamaha.com/support/updates/r-remote-win.html?business=) · [dLive resources](https://www.allen-heath.com/hardware/dlive-series/all-models/resources/) · [dLive show compatibility](https://support.allen-heath.com/hc/en-gb/articles/39822377006865-Shows-Utility)
+- Verified diagnostic metadata for Sysinternals Suite, Room EQ Wizard, and Open Sound Meter. Sysinternals and REW now use link-only distribution. Open Sound Meter lists its Windows installer and vendor release hashes, with bundling subject to review. [Sysinternals downloads](https://learn.microsoft.com/sysinternals/downloads/sysinternals-suite) · [Microsoft distribution terms](https://learn.microsoft.com/sysinternals/license-faq) · [REW downloads](https://www.roomeqwizard.com/) · [REW license](https://www.roomeqwizard.com/eula.html) · [Open Sound Meter release](https://opensoundmeter.com/releases) · [Publisher release assets](https://github.com/psmokotnin/osm/releases/expanded_assets/v1.5.2)
+- Added workflow classifications for socket inspection, audio measurement, and EDID management. The diagnostic review is tracked in [issue #3](https://github.com/11anthonym/AV-Workstation-Toolkit/issues/3) and [issue #6](https://github.com/11anthonym/AV-Workstation-Toolkit/issues/6). [Extron EDID Manager](https://www.extron.com/product/software/edidmanager30?nav-src=mm)
+- Linked Git worktrees now resolve their own data root for source-checkout PowerShell workflows and QA.
+
+
 ## 2026-12-03 — WinGet installed inventory reliability (1.1.4)
 
 - Classify WinGet export messages by identity and verify omitted managed IDs before allowing installation. An unrelated application or auxiliary component warning no longer disables the managed plan.

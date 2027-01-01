@@ -21,7 +21,9 @@ function Get-AVWorkstationToolkitDataRoot {
     }
     if ([string]::IsNullOrWhiteSpace($candidate)) {
         $applicationRoot = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
-        if (Test-Path -LiteralPath (Join-Path $applicationRoot '.git') -PathType Container) {
+        # Git uses a .git directory in a clone and a .git file in a linked worktree.
+        # The marker identifies the checkout; it never supplies the data path.
+        if (Test-Path -LiteralPath (Join-Path $applicationRoot '.git')) {
             $candidate = $applicationRoot
         }
         else {

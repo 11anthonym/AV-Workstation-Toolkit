@@ -126,6 +126,67 @@
                                                                    "OfficialVersionPage"
                                                                ]
                                       }
+                     },
+                     {
+                         "Name":  "Allen \u0026 Heath dLive Director",
+                         "Id":  "AllenHeath.DLiveDirector",
+                         "Note":  "Prepares dLive shows offline, controls a connected system and can update dLive firmware.",
+                         "Metadata":  {
+                                          "Vendor":  "Allen \u0026 Heath",
+                                          "ProductFamily":  "dLive",
+                                          "ApplicationType":  [
+                                                                  "DSPAudio",
+                                                                  "FirmwareUtility"
+                                                              ],
+                                          "Priority":  "P1",
+                                          "Roles":  [
+                                                        "FieldService",
+                                                        "Commissioning",
+                                                        "DSPEngineering"
+                                                    ],
+                                          "DeploymentClass":  "AwarenessOnly",
+                                          "MaintenancePolicy":  "ProjectPinned",
+                                          "VersionRule":  "ProjectPinned",
+                                          "VersionCoupling":  {
+                                                                  "Mode":  "FirmwarePaired",
+                                                                  "Notes":  "Choose the Director release published for the target dLive firmware. Shows saved with newer firmware cannot load on earlier firmware."
+                                                              },
+                                          "CurrentOrLegacy":  "Current",
+                                          "DownloadAccess":  [
+                                                                 "PUBLIC-DL"
+                                                             ],
+                                          "DistributionPolicy":  "LinkOnly",
+                                          "InstallationForms":  [
+                                                                    "Installed"
+                                                                ],
+                                          "WorkflowCategories":  [
+                                                                     "ManufacturerPack"
+                                                                 ],
+                                          "SystemImpact":  {
+                                                               "FirmwareUtility":  true
+                                                           },
+                                          "SupportedOS":  [
+                                                              "Windows",
+                                                              "macOS"
+                                                          ],
+                                          "OfficialProductUri":  "https://www.allen-heath.com/hardware/dlive-series/all-models/resources/",
+                                          "OfficialDownloadUri":  "https://www.allen-heath.com/hardware/dlive-series/all-models/resources/",
+                                          "ValidationMethod":  [
+                                                                   "OfficialVersionPage"
+                                                               ],
+                                          "Verification":  {
+                                                               "VerifiedOn":  "2026-12-31",
+                                                               "ReviewTriggers":  [
+                                                                                      "DomainChange",
+                                                                                      "DownloadStrategyChange",
+                                                                                      "ProductDiscontinued"
+                                                                                  ]
+                                                           },
+                                          "Provenance":  {
+                                                             "AuthoritativeDomain":  "allen-heath.com",
+                                                             "DownloadStrategy":  "VendorPage"
+                                                         }
+                                      }
                      }
                  ]
 }

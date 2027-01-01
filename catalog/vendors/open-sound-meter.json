@@ -70,7 +70,28 @@
                                           "ValidationMethod":  [
                                                                    "Registry",
                                                                    "OfficialVersionPage"
-                                                               ]
+                                                               ],
+                                          "DistributionPolicy":  "ReviewBeforeBundling",
+                                          "InstallationForms":  [
+                                                                    "Installed",
+                                                                    "EXE"
+                                                                ],
+                                          "WorkflowCategories":  [
+                                                                     "AudioMeasurementAoIP"
+                                                                 ],
+                                          "Verification":  {
+                                                               "VerifiedOn":  "2026-12-31",
+                                                               "ReviewTriggers":  [
+                                                                                      "DomainChange",
+                                                                                      "DownloadStrategyChange",
+                                                                                      "ProductDiscontinued"
+                                                                                  ]
+                                                           },
+                                          "Provenance":  {
+                                                             "AuthoritativeDomain":  "opensoundmeter.com",
+                                                             "DownloadStrategy":  "VendorPage",
+                                                             "VendorHashAvailability":  "Available"
+                                                         }
                                       }
                      }
                  ]
